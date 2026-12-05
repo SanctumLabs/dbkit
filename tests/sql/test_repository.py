@@ -1,7 +1,13 @@
+from typing import Any, Type, cast
+
 import pytest
 
 from tests.sql import Card, User
-from sanctumlabs_dbkit.sql.repository import Repository
+from sanctumlabs_dbkit.sql.repository import (
+    AsyncBaseRepository,
+    AsyncRepository,
+    Repository,
+)
 from sanctumlabs_dbkit.exceptions import ModelNotFoundError
 from sanctumlabs_dbkit.sql.session import Session
 
@@ -36,6 +42,18 @@ def test_query_returns_deleted_models_when_include_deleted_is_true(
 
     assert isinstance(user2, User)
     assert user2.email == "mr.robot@sanctumlabs.com"
+
+
+@pytest.mark.parametrize(
+    "repository_type", [AsyncRepository, AsyncBaseRepository]
+)
+def test_async_repository_query_preserves_soft_deletion_filter(
+    repository_type: Type[Any],
+) -> None:
+    repository = repository_type(model=User, session=cast(Any, None))
+
+    assert repository.query().whereclause is not None
+    assert repository.query(include_deleted=True).whereclause is None
 
 
 def test_find(database_session: Session) -> None:

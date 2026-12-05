@@ -23,6 +23,10 @@ lint-ruff:
   stage: lint
   script: make lint-ruff
 
+lint-ty:
+  stage: lint
+  script: make lint-ty
+
 test:
   image: python:${PYTHON_VERSION}
   stage: test
@@ -31,7 +35,7 @@ test:
   services:
     - postgres:15-alpine
   variables:
-    DATABASE_URL: "postgresql://sanctumlabs:sanctumlabs@postgres:5432/dbkit-sql"
+    DATABASE_URL: "postgresql+psycopg2://sanctumlabs:sanctumlabs@postgres:5432/dbkit-sql"
     POSTGRES_DB: "dbkit-sql"
     POSTGRES_USER: "sanctumlabs"
     POSTGRES_PASSWORD: "sanctumlabs"
