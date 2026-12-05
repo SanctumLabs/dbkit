@@ -36,7 +36,8 @@ def pydantic_json_serializer(value: Any) -> str:
 @pytest.fixture
 def database_session() -> Generator[Session, Any, None]:
     database_url = os.environ.get(
-        "DATABASE_URL", "postgresql://sanctumlabs:sanctumlabs@localhost:5432/dbkit-sql"
+        "DATABASE_URL",
+        "postgresql+psycopg2://sanctumlabs:sanctumlabs@localhost:5432/dbkit-sql",
     )
 
     engine = create_engine(database_url, json_serializer=pydantic_json_serializer)
