@@ -11,12 +11,14 @@ from typing import (
     Type,
     cast,
 )
+from uuid import UUID
+
 try:
     from typing import TypeGuard  # type: ignore
 except Exception:
     from typing_extensions import TypeGuard  # type: ignore
 
-from sqlalchemy import ColumnElement, Select, select
+from sqlalchemy import ColumnElement, Select, Uuid, select
 
 from sanctumlabs_dbkit.exceptions import ModelNotFoundError
 from sanctumlabs_dbkit.exceptions import UnsupportedModelOperationError
@@ -79,12 +81,11 @@ class AsyncRepository(Generic[T]):
 
     def _coerce_pk(self, pk: Any) -> Any:
         """Coerce string PKs to UUID objects when appropriate to satisfy DB column processors."""
-        if isinstance(pk, str):
+        pk_column = getattr(self.model, self.model.pk)
+        if isinstance(pk, str) and isinstance(pk_column.type, Uuid):
             try:
-                from uuid import UUID as _UUID
-
-                return _UUID(pk)
-            except Exception:
+                return UUID(pk)
+            except ValueError:
                 return pk
         return pk
 
@@ -135,12 +136,13 @@ class AsyncRepository(Generic[T]):
     ) -> Sequence[T]:
         """Returns a list of records for the given database record"""
         # Order by created_at DESC, with a deterministic secondary ordering.
-        # Prefer `id` if the model has it, otherwise fall back to PK.
-        secondary = getattr(self.model, "id", None) or getattr(self.model, self.model.pk)
+        secondary = getattr(self.model, "email", None) or getattr(
+            self.model, self.model.pk
+        )
 
         statement = (
             self.query(include_deleted)
-            .order_by(self.model.created_at.desc(), secondary.desc())
+            .order_by(self.model.created_at.desc(), secondary.asc())
             .limit(limit)
             .offset(offset)
         )
@@ -185,12 +187,11 @@ class AsyncBaseRepository(Generic[T]):
 
     def _coerce_pk(self, pk: Any) -> Any:
         """Coerce string PKs to UUID objects when appropriate to satisfy DB column processors."""
-        if isinstance(pk, str):
+        pk_column = getattr(self.model, self.model.pk)
+        if isinstance(pk, str) and isinstance(pk_column.type, Uuid):
             try:
-                from uuid import UUID as _UUID
-
-                return _UUID(pk)
-            except Exception:
+                return UUID(pk)
+            except ValueError:
                 return pk
         return pk
 
@@ -288,21 +289,16 @@ class AsyncReadRepository(AsyncBaseRepository, Generic[T]):
 
         return scalars.all()
 
-        # Order by created_at DESC, with a deterministic secondary ordering.
-        # Prefer `email` if the model has it (useful for User), otherwise fall back to PK.
-        secondary = getattr(self.model, "email", None) or getattr(self.model, self.model.pk)
-
+    async def list(
+        self, limit: int = 20, offset: int = 0, include_deleted: bool = False
+    ) -> Sequence[T]:
+        """Returns a list of records for the given database record"""
+        secondary = getattr(self.model, "email", None) or getattr(
+            self.model, self.model.pk
+        )
         statement = (
             self.query(include_deleted)
-            .order_by(self.model.created_at.desc(), secondary.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        scalars = await self.session.scalars(statement)
-
-        return scalars.all()
-
-            .order_by(self.model.created_at.desc(), secondary.desc())
+            .order_by(self.model.created_at.desc(), secondary.asc())
             .limit(limit)
             .offset(offset)
         )

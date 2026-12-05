@@ -22,14 +22,14 @@ class TZDateTime(TypeDecorator):
     cache_ok = True
 
     def process_bind_param(self, value, dialect):
+        if value is not None and value.utcoffset() is not None:
+            return value.astimezone(timezone.utc)
         return value
 
     def process_result_value(self, value, dialect):
         if value is None:
             return None
         try:
-            from datetime import timezone
-
             if isinstance(value, datetime) and value.tzinfo is None:
                 return value.replace(tzinfo=timezone.utc)
         except Exception:

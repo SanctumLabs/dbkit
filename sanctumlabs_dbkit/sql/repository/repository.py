@@ -12,12 +12,14 @@ from typing import (
     Type,
     cast,
 )
+from uuid import UUID
+
 try:
     from typing import TypeGuard  # type: ignore
 except Exception:
     from typing_extensions import TypeGuard  # type: ignore
 
-from sqlalchemy import ColumnElement, Select, select
+from sqlalchemy import ColumnElement, Select, Uuid, select
 
 from sanctumlabs_dbkit.exceptions import ModelNotFoundError
 from sanctumlabs_dbkit.exceptions import UnsupportedModelOperationError
@@ -80,12 +82,11 @@ class Repository(Generic[T]):
 
     def _coerce_pk(self, pk: Any) -> Any:
         """Coerce string PKs to UUID objects when appropriate to satisfy DB column processors."""
-        if isinstance(pk, str):
+        pk_column = getattr(self.model, self.model.pk)
+        if isinstance(pk, str) and isinstance(pk_column.type, Uuid):
             try:
-                from uuid import UUID as _UUID
-
-                return _UUID(pk)
-            except Exception:
+                return UUID(pk)
+            except ValueError:
                 return pk
         return pk
 
@@ -139,7 +140,7 @@ class Repository(Generic[T]):
 
         statement = (
             self.query(include_deleted)
-            .order_by(self.model.created_at.desc(), secondary.desc())
+            .order_by(self.model.created_at.desc(), secondary.asc())
             .limit(limit)
             .offset(offset)
         )
@@ -183,12 +184,11 @@ class BaseRepository(Generic[T], metaclass=ABCMeta):
 
     def _coerce_pk(self, pk: Any) -> Any:
         """Coerce string PKs to UUID objects when appropriate to satisfy DB column processors."""
-        if isinstance(pk, str):
+        pk_column = getattr(self.model, self.model.pk)
+        if isinstance(pk, str) and isinstance(pk_column.type, Uuid):
             try:
-                from uuid import UUID as _UUID
-
-                return _UUID(pk)
-            except Exception:
+                return UUID(pk)
+            except ValueError:
                 return pk
         return pk
 
@@ -294,7 +294,7 @@ class ReadRepository(BaseRepository, Generic[T]):
 
         statement = (
             self.query(include_deleted)
-            .order_by(self.model.created_at.desc(), secondary.desc())
+            .order_by(self.model.created_at.desc(), secondary.asc())
             .limit(limit)
             .offset(offset)
         )
