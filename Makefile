@@ -71,7 +71,7 @@ lint-ty: ## Runs type checking with ty
 	poetry run ty check
 
 .PHONY: lint
-lint: format-black lint-flake8 lint-mypy lint-pylint
+lint: format-black lint-flake8 lint-mypy lint-pylint lint-ty
 
 .PHONY: clean
 clean: ## removes dist folder

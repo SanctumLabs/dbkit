@@ -1,3 +1,5 @@
+"""Repository model constraints and the shared type variable used by repository APIs."""
+
 from typing import (
     TypeVar,
     Union,

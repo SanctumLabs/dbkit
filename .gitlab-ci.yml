@@ -23,6 +23,10 @@ lint-ruff:
   stage: lint
   script: make lint-ruff
 
+lint-ty:
+  stage: lint
+  script: make lint-ty
+
 test:
   image: python:${PYTHON_VERSION}
   stage: test

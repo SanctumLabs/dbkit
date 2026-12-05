@@ -20,6 +20,17 @@ jobs:
       python-version: ${{ matrix.python-version }}
       packager: poetry
 
+  lint-ty:
+    strategy:
+      matrix:
+        python-version: [ '3.12' ]
+    name: Ty Type Checking
+    uses: SanctumLabs/ci-workflows/.github/workflows/python-lint.yml@main
+    with:
+      command: make lint-ty
+      python-version: ${{ matrix.python-version }}
+      packager: poetry
+
   lint-flake8:
     strategy:
       matrix:

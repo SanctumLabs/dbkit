@@ -13,21 +13,17 @@ from typing import (
 )
 from uuid import UUID
 
-try:
-    from typing import TypeGuard  # type: ignore
-except Exception:
-    from typing_extensions import TypeGuard  # type: ignore
-
-from sqlalchemy import ColumnElement, Select, Uuid, select
+from sqlalchemy import ColumnElement, Uuid
 
 from sanctumlabs_dbkit.exceptions import ModelNotFoundError
 from sanctumlabs_dbkit.exceptions import UnsupportedModelOperationError
 from sanctumlabs_dbkit.sql.session.async_session import AsyncSession
 from sanctumlabs_dbkit.sql.models import AbstractBaseModel
+from sanctumlabs_dbkit.sql.repository._base import RepositoryQueryMixin
 from sanctumlabs_dbkit.sql.repository.types import T
 
 
-class AsyncRepository(Generic[T]):
+class AsyncRepository(RepositoryQueryMixin[T], Generic[T]):
     """
     A base class for implementing an async Repository or DAO.
 
@@ -41,14 +37,6 @@ class AsyncRepository(Generic[T]):
         """Creates an instance of the Repository"""
         self.model = model
         self.session = session
-
-    @staticmethod
-    def _supports_soft_deletion(model: Type[T]) -> TypeGuard[Type[AbstractBaseModel]]:
-        """
-        Indicates if the provided model supports soft deletion (has a 'deleted_at' column). This function
-        takes in an argument due to mypy typeguarding requirements, and is thus static.
-        """
-        return issubclass(model, AbstractBaseModel)
 
     async def create(self, refresh: bool = False, **kwargs: Any) -> T:
         """Creates a new entity
@@ -67,17 +55,6 @@ class AsyncRepository(Generic[T]):
             await self.session.refresh(model_instance)
 
         return model_instance
-
-    def query(self, include_deleted: bool = False) -> Select:
-        """Returns a select query with the model including deleted records if the include_deleted is set to True"""
-        selectable = select(self.model)
-
-        if not include_deleted and self._supports_soft_deletion(self.model):
-            selectable = selectable.where(
-                self.model.deleted_at == self.model.not_deleted_value()
-            )
-
-        return selectable
 
     def _coerce_pk(self, pk: Any) -> Any:
         """Coerce string PKs to UUID objects when appropriate to satisfy DB column processors."""
@@ -151,7 +128,7 @@ class AsyncRepository(Generic[T]):
         return scalars.all()
 
 
-class AsyncBaseRepository(Generic[T]):
+class AsyncBaseRepository(RepositoryQueryMixin[T], Generic[T]):
     """
     A base class for implementing an async Repository or DAO.
 
@@ -165,25 +142,6 @@ class AsyncBaseRepository(Generic[T]):
         """Creates an instance of the Repository"""
         self.model = model
         self.session = session
-
-    @staticmethod
-    def _supports_soft_deletion(model: Type[T]) -> TypeGuard[Type[AbstractBaseModel]]:
-        """
-        Indicates if the provided model supports soft deletion (has a 'deleted_at' column). This function
-        takes in an argument due to mypy typeguarding requirements, and is thus static.
-        """
-        return issubclass(model, AbstractBaseModel)
-
-    def query(self, include_deleted: bool = False) -> Select:
-        """Returns a select query with the model including deleted records if the include_deleted is set to True"""
-        selectable = select(self.model)
-
-        if not include_deleted and self._supports_soft_deletion(self.model):
-            selectable = selectable.where(
-                self.model.deleted_at == self.model.not_deleted_value()
-            )
-
-        return selectable
 
     def _coerce_pk(self, pk: Any) -> Any:
         """Coerce string PKs to UUID objects when appropriate to satisfy DB column processors."""
