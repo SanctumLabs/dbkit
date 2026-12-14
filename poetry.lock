@@ -736,14 +736,14 @@ all = ["mypy (>=1.11.2)", "pytest (>=8.3.2)", "ruff (>=0.6.2)"]
 
 [[package]]
 name = "inflection"
-version = "0.5.1"
+version = "0.6.1"
 description = "A port of Ruby on Rails inflector to Python"
 optional = false
-python-versions = ">=3.5"
+python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "inflection-0.5.1-py2.py3-none-any.whl", hash = "sha256:f38b2b640938a4f35ade69ac3d053042959b62a0f1076a5bbaa1b9526605a8a2"},
-    {file = "inflection-0.5.1.tar.gz", hash = "sha256:1a29730d366e996aaacffb2f1f1cb9593dc38e2ddd30c91250c6dde09ea9b417"},
+    {file = "inflection-0.6.1-py3-none-any.whl", hash = "sha256:5e42274ef4b166485d216e58972a06fd4e99bfcc6b4de24ae3ae00d7b0b033c3"},
+    {file = "inflection-0.6.1.tar.gz", hash = "sha256:8ae5f93bb0fc7c52afad1988f3730b3d8c56cde9dbc16effcd9b874310e3fdd3"},
 ]
 
 [[package]]
@@ -2464,4 +2464,4 @@ dev = ["pytest", "setuptools"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12.0"
-content-hash = "a5f0a08b1057d4eb80ce08d08f7f7ade0b027b8204a78f91064d9da680d6ba83"
+content-hash = "e7a4c7c6b07319c567ecb9b5c3166bc67919838c942b74814d426957241a898c"
