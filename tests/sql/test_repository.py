@@ -1,6 +1,7 @@
-from typing import Any, Type, cast
+from typing import Any, Optional, Type, cast
 
 import pytest
+from sqlalchemy.orm import Mapped
 
 from tests.sql import Card, User
 from sanctumlabs_dbkit.sql.repository import (
@@ -9,6 +10,7 @@ from sanctumlabs_dbkit.sql.repository import (
     Repository,
 )
 from sanctumlabs_dbkit.exceptions import ModelNotFoundError
+from sanctumlabs_dbkit.sql.models import BaseModel
 from sanctumlabs_dbkit.sql.session import Session
 
 
@@ -231,3 +233,31 @@ def test_list_limit(database_session: Session) -> None:
     user1 = users[0]
     assert isinstance(user1, User)
     assert user1.email == "j.doe@sanctumlabs.com"
+
+
+class Contact(BaseModel):
+    """A model whose `email` is a computed Python property, not a column"""
+
+    local_part: Mapped[Optional[str]]
+    domain: Mapped[Optional[str]]
+
+    @property
+    def email(self) -> str:
+        return f"{self.local_part}@{self.domain}"
+
+
+def test_list_orders_models_with_a_non_column_email_attribute(
+    database_session: Session,
+) -> None:
+    with database_session.begin():
+        database_session.add_all(
+            [
+                Contact(local_part="b", domain="sanctumlabs.com"),
+                Contact(local_part="a", domain="sanctumlabs.com"),
+            ]
+        )
+
+    contacts = Repository(model=Contact, session=database_session).list()
+
+    assert len(contacts) == 2
+    assert [c.uuid for c in contacts] == sorted(c.uuid for c in contacts)

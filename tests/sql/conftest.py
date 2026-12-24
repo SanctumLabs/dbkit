@@ -59,6 +59,7 @@ def database_session() -> Generator[Session, Any, None]:
                     email="j.doe@sanctumlabs.com",
                 ),
                 User(
+                    uuid=UUID("5b6b1ad2-3c4d-4e5f-8a9b-0c1d2e3f4a5b"),
                     first_name="Jane",
                     last_name="Doe",
                     email="jane.doe@sanctumlabs.com",
