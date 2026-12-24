@@ -80,4 +80,5 @@ poetry-dynamic-versioning; the `version` in `pyproject.toml` is a placeholder.
 - `make run` points at a non-existent module (#476).
 - Open design questions and cleanups: #471 (`list()` email tie-break), #472 (`[]` stored as NULL), #473 (repository
   duplication), #474 (unused `uuid` / `orjson` dependencies).
+- The `Unit Tests` CI job fails at the Codecov upload step even when every test passes; it needs a Codecov token (#478).
 - The Bitbucket/GitLab mirror sync and Slack jobs need secrets that are configured outside this repository.
