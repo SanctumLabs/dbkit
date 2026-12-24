@@ -111,9 +111,8 @@ class Repository(RepositoryQueryMixin[T], Generic[T]):
         self, limit: int = 20, offset: int = 0, include_deleted: bool = False
     ) -> Sequence[T]:
         """Returns a list of records for the given database record"""
-        # Order by created_at DESC, with a deterministic secondary ordering.
-        # Prefer `email` if the model has it (useful for User), otherwise fall back to PK.
-        secondary = getattr(self.model, "email", None) or getattr(self.model, self.model.pk)
+        # Order by created_at DESC, breaking ties on the primary key so the order is deterministic.
+        secondary = getattr(self.model, self.model.pk)
 
         statement = (
             self.query(include_deleted)
@@ -246,9 +245,8 @@ class ReadRepository(BaseRepository, Generic[T]):
         self, limit: int = 20, offset: int = 0, include_deleted: bool = False
     ) -> Sequence[T]:
         """Returns a list of records for the given database record"""
-        # Order by created_at DESC, with a deterministic secondary ordering.
-        # Prefer `email` if the model has it (useful for User), otherwise fall back to PK.
-        secondary = getattr(self.model, "email", None) or getattr(self.model, self.model.pk)
+        # Order by created_at DESC, breaking ties on the primary key so the order is deterministic.
+        secondary = getattr(self.model, self.model.pk)
 
         statement = (
             self.query(include_deleted)
