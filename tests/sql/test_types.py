@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, cast
 
+import pytest
 from pydantic import BaseModel as PydanticBaseModel
 from sqlalchemy import JSON, text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -132,8 +133,8 @@ class Settings(BaseModel):
         MutablePydanticModel.as_mutable(
             SettingsData,
             serialization_options=SerializationOptions(exclude_defaults=True),
-            default=lambda: SettingsData(),
-        )
+        ),
+        default=lambda: SettingsData(),
     )
 
 
@@ -473,3 +474,78 @@ def test_sqlalchemy_updates_value_in_pydantic_model_list_column_when_model_is_re
     assert cart.products[0].brand == "Kit Kat"
     assert cart.products[0].price == Decimal("2.45")
     assert cart.products[0].is_for_sale
+
+
+def test_sqlalchemy_updates_value_in_pydantic_model_list_column_when_model_is_replaced_by_index(
+    database_session: Session,
+) -> None:
+    with database_session.begin():
+        cart = Cart(
+            shipping_first_name="Matthew",
+            products=[
+                Product(name="Kit Kat Chunky", brand="Kit Kat", price=Decimal("2.45")),
+            ],
+        )
+
+        database_session.add(cart)
+
+    with database_session.begin():
+        cart.products[0] = Product(
+            name="Nike Pegasus 39", brand="Nike", price=Decimal("2499")
+        )
+
+    database_session.expire(cart)
+
+    assert len(cart.products) == 1
+    assert cart.products[0].name == "Nike Pegasus 39"
+    assert cart.products[0].price == Decimal("2499")
+
+
+def test_sqlalchemy_tracks_changes_to_a_model_moved_from_another_pydantic_model_list(
+    database_session: Session,
+) -> None:
+    with database_session.begin():
+        source = Cart(
+            shipping_first_name="Matthew",
+            products=[
+                Product(name="Kit Kat Chunky", brand="Kit Kat", price=Decimal("2.45")),
+            ],
+        )
+        destination = Cart(
+            shipping_first_name="Mark",
+            products=[
+                Product(name="Nike Pegasus 39", brand="Nike", price=Decimal("2499")),
+            ],
+        )
+
+        database_session.add_all([source, destination])
+
+    with database_session.begin():
+        destination.products[0] = source.products[0]
+        database_session.flush()
+
+        destination.products[0].price = Decimal("4.78")
+
+    database_session.expire(destination)
+
+    assert destination.products[0].name == "Kit Kat Chunky"
+    assert destination.products[0].price == Decimal("4.78")
+
+
+def test_pydantic_model_column_uses_mapped_column_default_when_no_value_is_given(
+    database_session: Session,
+) -> None:
+    with database_session.begin():
+        settings = Settings()
+
+        database_session.add(settings)
+
+    database_session.expire(settings)
+
+    assert settings.data.model_dump() == SettingsData().model_dump()
+
+
+@pytest.mark.parametrize("mutable_type", [MutablePydanticModel, MutablePydanticModelList])
+def test_as_mutable_rejects_column_options(mutable_type: Any) -> None:
+    with pytest.raises(TypeError):
+        mutable_type.as_mutable(SettingsData, default=lambda: SettingsData())
