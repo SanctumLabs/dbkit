@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
 )
 
+from sanctumlabs_dbkit.sql.session.session import Session
 from sanctumlabs_dbkit.sql.session.types import FuncT
 
 
@@ -18,6 +19,9 @@ class AsyncSession(BaseAsyncSession):
     """
     Session that subclasses SQLAlchemy Base Session class adding more functionality around a database session
     """
+
+    # Back async sessions with the library's Session so its commit and flush hooks apply
+    sync_session_class = Session
 
     def begin(self, nested: bool = False) -> AsyncSessionTransaction:
         """Begins an async session transaction"""
