@@ -15,7 +15,6 @@ from typing import (
     SupportsIndex,
     Type,
     TypeVar,
-    Union,
     cast,
 )
 
@@ -46,8 +45,8 @@ class SerializationOptions(BaseModel):
         MutablePydanticModel.as_mutable(
             SettingsData,
             serialization_options=SerializationOptions(exclude_defaults=True),
-            default=lambda: SettingsData(),
-        )
+        ),
+        default=lambda: SettingsData(),
     )
     ```
 
@@ -70,7 +69,9 @@ class ColumnUsesPydanticModelsMixin(sa.types.TypeDecorator, TypeEngine[_T]):
     impl = sa.types.JSON
 
     def __init__(
-        self, model: _T, serialization_options: Optional[SerializationOptions] = None
+        self,
+        model: Type[_T],
+        serialization_options: Optional[SerializationOptions] = None,
     ):
         self.model = model
         self.serialization_options = serialization_options or SerializationOptions()
@@ -140,7 +141,7 @@ class PydanticModel(ColumnUsesPydanticModelsMixin):
 
 
 # pylint: disable=abstract-method,too-few-public-methods
-class PydanticModelProxy(ObjectProxy):  # type: ignore[misc]
+class PydanticModelProxy(ObjectProxy):
     """
     A proxy class wrapping a pydantic model.
 
@@ -180,11 +181,15 @@ class MutablePydanticModel(Mutable):
         )
 
     @classmethod
-    def as_mutable(
-        cls, sqltype: Union[TypeEngine[_T], _T], **kwargs: Any
-    ) -> TypeEngine[_T]:
-        serialization_options = kwargs.get("serialization_options")
+    def as_mutable(  # type: ignore[override]  # ty:ignore[incompatible-method-override]
+        cls,
+        sqltype: Type[BaseModel],
+        serialization_options: Optional[SerializationOptions] = None,
+    ) -> TypeEngine[Any]:
+        """Return a mutable `PydanticModel` column type for the given pydantic model class.
 
+        Column options such as `default` belong on `mapped_column`, not here.
+        """
         return super().as_mutable(
             PydanticModel(sqltype, serialization_options=serialization_options)
         )
@@ -255,11 +260,15 @@ class MutablePydanticModelList(MutableList):
         super().__init__(proxied_model_instances)
 
     @classmethod
-    def as_mutable(
-        cls, sqltype: Union[TypeEngine[_T], _T], **kwargs: Any
-    ) -> TypeEngine[_T]:
-        serialization_options = kwargs.get("serialization_options")
+    def as_mutable(  # type: ignore[override]  # ty:ignore[incompatible-method-override]
+        cls,
+        sqltype: Type[BaseModel],
+        serialization_options: Optional[SerializationOptions] = None,
+    ) -> TypeEngine[Any]:
+        """Return a mutable `PydanticModelList` column type for the given pydantic model class.
 
+        Column options such as `default` belong on `mapped_column`, not here.
+        """
         return super().as_mutable(
             PydanticModelList(sqltype, serialization_options=serialization_options)
         )
@@ -267,7 +276,9 @@ class MutablePydanticModelList(MutableList):
     def __setitem__(
         self, index: SupportsIndex | slice, value: _T | Iterable[_T]
     ) -> None:
-        if isinstance(value, Iterable):
+        # A pydantic model is itself iterable, so dispatch on the index rather than the value
+        if isinstance(index, slice):
+            value = cast(Iterable[_T], value)
             proxied_model_instances = [
                 _create_proxied_pydantic_model(v, self) for v in value
             ]
@@ -289,7 +300,7 @@ class MutablePydanticModelList(MutableList):
 
 
 def _create_proxied_pydantic_model(
-    model_instance: _T, mutable: Mutable
+    model_instance: object, mutable: Mutable
 ) -> PydanticModelProxy:
     if isinstance(model_instance, PydanticModelProxy):
         return model_instance
