@@ -1,11 +1,6 @@
 """Shared query and soft-deletion behavior for sync and async repositories."""
 
-from typing import Generic, Type
-
-try:
-    from typing import TypeGuard
-except Exception:
-    from typing_extensions import TypeGuard
+from typing import Generic, Type, TypeGuard
 
 from sqlalchemy import Select, select
 
@@ -13,6 +8,7 @@ from sanctumlabs_dbkit.sql.models import AbstractBaseModel
 from sanctumlabs_dbkit.sql.repository.types import T
 
 
+# pylint: disable=too-few-public-methods
 class RepositoryQueryMixin(Generic[T]):
     """Provide shared model queries and soft-deletion filtering."""
 

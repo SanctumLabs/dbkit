@@ -1,6 +1,7 @@
-import pytest
-from datetime import timezone
+from datetime import datetime, timezone
+from typing import Any, Optional, cast
 
+import pytest
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
 from sanctumlabs_dbkit.sql.session.async_session import AsyncSession, async_transaction
@@ -8,16 +9,16 @@ from sanctumlabs_dbkit.sql.repository.async_repository import AsyncWriteReposito
 
 
 @pytest.mark.asyncio
-async def test_async_transaction_decorator_executes_and_awaits():
+async def test_async_transaction_decorator_executes_and_awaits() -> None:
     engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
     SessionMaker = async_sessionmaker(class_=AsyncSession, bind=engine)
     async with SessionMaker() as session:
         class Dummy:
-            def __init__(self, session):
+            def __init__(self, session: AsyncSession) -> None:
                 self.session = session
 
             @async_transaction
-            async def do_work(self):
+            async def do_work(self) -> str:
                 return "done"
 
         dummy = Dummy(session)
@@ -26,13 +27,13 @@ async def test_async_transaction_decorator_executes_and_awaits():
 
 
 @pytest.mark.asyncio
-async def test_async_transaction_raises_when_no_session():
+async def test_async_transaction_raises_when_no_session() -> None:
     class Dummy:
-        def __init__(self, session):
+        def __init__(self, session: Optional[AsyncSession]) -> None:
             self.session = session
 
         @async_transaction
-        async def do_work(self):
+        async def do_work(self) -> str:
             return "done"
 
     dummy = Dummy(None)
@@ -41,46 +42,46 @@ async def test_async_transaction_raises_when_no_session():
 
 
 @pytest.mark.asyncio
-async def test_async_session_transaction_decorator_accepts_function():
+async def test_async_session_transaction_decorator_accepts_function() -> None:
     engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
     SessionMaker = async_sessionmaker(class_=AsyncSession, bind=engine)
     async with SessionMaker() as session:
         @session.transaction
-        async def my_task():
+        async def my_task() -> int:
             return 123
 
         assert await my_task() == 123
 
 
 @pytest.mark.asyncio
-async def test_delete_sets_timezone_aware():
+async def test_delete_sets_timezone_aware() -> None:
     # Make a fake model and repo with overridden find()
     # Use a plain fake model and force the repository to treat it as soft-deletable
     class FakeModel:
         pk = "id"
         created_at = None
-        deleted_at = None
+        deleted_at: Optional[datetime] = None
 
         @classmethod
-        def not_deleted_value(cls):
+        def not_deleted_value(cls) -> None:
             return None
 
     class DummyRepo(AsyncWriteRepository):
-        async def find(self, pk, include_deleted=False):
+        async def find(self, pk: Any, include_deleted: bool = False) -> Any:
             inst = FakeModel()
             return inst
 
-    repo = DummyRepo(model=FakeModel, session=None)
+    repo = DummyRepo(model=cast(Any, FakeModel), session=cast(Any, None))
     # Force soft-deletion support for testing
-    repo._supports_soft_deletion = lambda model: True
+    setattr(repo, "_supports_soft_deletion", lambda model: True)
 
     # Ensure delete mutates a persistent instance
     persistent = FakeModel()
 
-    async def persistent_find(pk, include_deleted=False):
+    async def persistent_find(pk: Any, include_deleted: bool = False) -> Any:
         return persistent
 
-    repo.find = persistent_find
+    setattr(repo, "find", persistent_find)
     await repo.delete("x")
     assert persistent.deleted_at is not None
     assert persistent.deleted_at.tzinfo == timezone.utc

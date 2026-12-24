@@ -213,7 +213,7 @@ class AsyncWriteRepository(AsyncBaseRepository[T]):
             entity.deleted_at = datetime.now(timezone.utc)
 
 
-class AsyncReadRepository(AsyncBaseRepository, Generic[T]):
+class AsyncReadRepository(AsyncBaseRepository[T]):
     """
     A base class for implementing an async read Repository or DAO for performing read operations.
 

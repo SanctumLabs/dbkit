@@ -2,16 +2,17 @@
 Contains mixins that can be included in classes to add more functionality
 """
 
-from typing import Optional
+from typing import Any, Optional
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
-from sqlalchemy import DateTime, func, BIGINT, Identity
+from sqlalchemy import DateTime, Dialect, func, BIGINT, Identity
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, declared_attr
 from sqlalchemy.dialects.postgresql import UUID as UUIDType
 from sqlalchemy.types import TypeDecorator
 import inflection
 
 
+# pylint: disable=abstract-method,too-many-ancestors
 class TZDateTime(TypeDecorator):
     """TypeDecorator that ensures datetimes returned from DB are timezone-aware (UTC).
 
@@ -21,20 +22,18 @@ class TZDateTime(TypeDecorator):
     impl = DateTime
     cache_ok = True
 
-    def process_bind_param(self, value, dialect):
+    def process_bind_param(
+        self, value: Optional[datetime], dialect: Dialect
+    ) -> Optional[datetime]:
         if value is not None and value.utcoffset() is not None:
             return value.astimezone(timezone.utc)
         return value
 
-    def process_result_value(self, value, dialect):
-        if value is None:
-            return None
-        try:
-            if isinstance(value, datetime) and value.tzinfo is None:
-                return value.replace(tzinfo=timezone.utc)
-        except Exception:
-            pass
+    def process_result_value(self, value: Any, dialect: Dialect) -> Any:
+        if isinstance(value, datetime) and value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
         return value
+
 
 _NOT_DELETED: datetime = datetime(1970, 1, 1, 0, 0, 1, 0, timezone.utc)
 
@@ -107,10 +106,10 @@ class TableNameMixin:
     Mixin that creates the table names of a database
     """
 
-    @declared_attr.directive  # type: ignore[arg-type]
+    @declared_attr.directive
     def __tablename__(self) -> str:
         """Table names are snake case plural, for example shipping_records"""
-        return inflection.pluralize(inflection.underscore(self.__name__))  # type: ignore[attr-defined]  # ty:ignore[unresolved-attribute]
+        return inflection.pluralize(inflection.underscore(self.__name__))  # type: ignore[attr-defined]  # ty:ignore[missing-attribute]
 
 
 class BigIntIdentityMixin:

@@ -1,2 +1,7 @@
 [FORMAT]
 max-line-length=120
+
+[MESSAGES CONTROL]
+# The sync and async repositories intentionally mirror each other method for method,
+# which the similarity checker reports as duplicate code.
+disable=duplicate-code
