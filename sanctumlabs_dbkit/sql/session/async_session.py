@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import (
 from sanctumlabs_dbkit.sql.session.types import FuncT
 
 
+# pylint: disable-next=abstract-method
 class AsyncSession(BaseAsyncSession):
     """
     Session that subclasses SQLAlchemy Base Session class adding more functionality around a database session
@@ -81,4 +82,5 @@ def async_transaction(func: FuncT) -> FuncT:
     return cast(FuncT, wrapper)
 
 
+# pylint: disable-next=invalid-name
 AsyncSessionLocal = async_sessionmaker(class_=AsyncSession)
