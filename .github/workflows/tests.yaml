@@ -16,7 +16,7 @@ jobs:
     name: Unit Tests
     uses: SanctumLabs/ci-workflows/.github/workflows/python-test-with-postgres.yml@main
     with:
-      command: make test
+      command: make test-cover
       python-version: ${{ matrix.python-version }}
       packager: poetry
       database-name: dbkit-sql
