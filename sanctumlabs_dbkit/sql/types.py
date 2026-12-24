@@ -303,7 +303,11 @@ def _create_proxied_pydantic_model(
     model_instance: object, mutable: Mutable
 ) -> PydanticModelProxy:
     if isinstance(model_instance, PydanticModelProxy):
-        return model_instance
+        # pylint: disable-next=protected-access
+        if model_instance._self_mutable is mutable:
+            return model_instance
+        # A proxy from another column or row: re-wrap so changes are reported to this mutable
+        model_instance = model_instance.__wrapped__
     if isinstance(model_instance, BaseModel):
         return PydanticModelProxy(model_instance, mutable)
     # pylint: disable=broad-exception-raised

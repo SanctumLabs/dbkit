@@ -501,6 +501,37 @@ def test_sqlalchemy_updates_value_in_pydantic_model_list_column_when_model_is_re
     assert cart.products[0].price == Decimal("2499")
 
 
+def test_sqlalchemy_tracks_changes_to_a_model_moved_from_another_pydantic_model_list(
+    database_session: Session,
+) -> None:
+    with database_session.begin():
+        source = Cart(
+            shipping_first_name="Matthew",
+            products=[
+                Product(name="Kit Kat Chunky", brand="Kit Kat", price=Decimal("2.45")),
+            ],
+        )
+        destination = Cart(
+            shipping_first_name="Mark",
+            products=[
+                Product(name="Nike Pegasus 39", brand="Nike", price=Decimal("2499")),
+            ],
+        )
+
+        database_session.add_all([source, destination])
+
+    with database_session.begin():
+        destination.products[0] = source.products[0]
+        database_session.flush()
+
+        destination.products[0].price = Decimal("4.78")
+
+    database_session.expire(destination)
+
+    assert destination.products[0].name == "Kit Kat Chunky"
+    assert destination.products[0].price == Decimal("4.78")
+
+
 def test_pydantic_model_column_uses_mapped_column_default_when_no_value_is_given(
     database_session: Session,
 ) -> None:
