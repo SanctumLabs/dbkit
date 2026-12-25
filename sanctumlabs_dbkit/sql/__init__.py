@@ -12,7 +12,7 @@ from sanctumlabs_dbkit.sql.session import Session, SessionLocal
 from sanctumlabs_dbkit.sql.logger import log_sql_statements
 from sanctumlabs_dbkit.sql.types import CommitCallback
 from sanctumlabs_dbkit.sql.callbacks import on_commit
-from sanctumlabs_dbkit.sql.models import AbstractBaseModel, BaseModel as BaseModel
+from sanctumlabs_dbkit.sql.models import AbstractBaseModel, BaseModel
 from sanctumlabs_dbkit.protocols import User
 from sanctumlabs_dbkit.utils import set_updated_by
 
@@ -74,4 +74,5 @@ __all__ = [
     "SessionLocal",
     "Session",
     "CommitCallback",
+    "BaseModel",
 ]
