@@ -112,10 +112,8 @@ class AsyncRepository(RepositoryQueryMixin[T], Generic[T]):
         self, limit: int = 20, offset: int = 0, include_deleted: bool = False
     ) -> Sequence[T]:
         """Returns a list of records for the given database record"""
-        # Order by created_at DESC, with a deterministic secondary ordering.
-        secondary = getattr(self.model, "email", None) or getattr(
-            self.model, self.model.pk
-        )
+        # Order by created_at DESC, breaking ties on the primary key so the order is deterministic.
+        secondary = getattr(self.model, self.model.pk)
 
         statement = (
             self.query(include_deleted)
@@ -213,7 +211,7 @@ class AsyncWriteRepository(AsyncBaseRepository[T]):
             entity.deleted_at = datetime.now(timezone.utc)
 
 
-class AsyncReadRepository(AsyncBaseRepository, Generic[T]):
+class AsyncReadRepository(AsyncBaseRepository[T]):
     """
     A base class for implementing an async read Repository or DAO for performing read operations.
 
@@ -251,9 +249,8 @@ class AsyncReadRepository(AsyncBaseRepository, Generic[T]):
         self, limit: int = 20, offset: int = 0, include_deleted: bool = False
     ) -> Sequence[T]:
         """Returns a list of records for the given database record"""
-        secondary = getattr(self.model, "email", None) or getattr(
-            self.model, self.model.pk
-        )
+        # Order by created_at DESC, breaking ties on the primary key so the order is deterministic.
+        secondary = getattr(self.model, self.model.pk)
         statement = (
             self.query(include_deleted)
             .order_by(self.model.created_at.desc(), secondary.asc())
