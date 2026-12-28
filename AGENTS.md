@@ -79,7 +79,7 @@ that is set (CI's checkout has no tags); the `version` in `pyproject.toml` is a 
 - No NoSQL or document-store support despite the package names; there is no async usage example in `docs/`.
 - `make lint-ruff` reports about 90 findings and is not enforced by GitHub CI, though the GitLab mirror pipeline runs it (#475).
 - `make run` points at a non-existent module (#476).
-- Open design questions and cleanups: #472 (`[]` stored as NULL), #473 (repository duplication), #474 (unused
+- Open design questions and cleanups: #473 (repository duplication), #474 (unused
   `uuid` / `orjson` dependencies).
 - The `Unit Tests` CI job fails at the Codecov upload step even when every test passes; it needs a Codecov token (#478).
 - The Bitbucket/GitLab mirror sync and Slack jobs need secrets that are configured outside this repository.
