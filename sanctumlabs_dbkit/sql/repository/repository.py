@@ -3,12 +3,10 @@ Contains a generic base repository or DAO for access patterns to data for a give
 """
 
 from abc import ABCMeta
+from collections.abc import Sequence
 from typing import (
-    Generic,
     Any,
-    Optional,
-    Sequence,
-    Type,
+    Generic,
 )
 
 from sanctumlabs_dbkit.sql.repository._base import RepositoryQueryMixin
@@ -26,12 +24,12 @@ class BaseRepository(RepositoryQueryMixin[T], Generic[T], metaclass=ABCMeta):
     job = job_dao.find("123")
     """
 
-    def __init__(self, model: Type[T], session: Session) -> None:
+    def __init__(self, model: type[T], session: Session) -> None:
         """Creates an instance of the Repository"""
         self.model = model
         self.session = session
 
-    def find(self, pk: Any, include_deleted: bool = False) -> Optional[T]:
+    def find(self, pk: Any, include_deleted: bool = False) -> T | None:
         """Retrieve a given model given its primary key"""
         statement = self._find_statement(pk, include_deleted)
 

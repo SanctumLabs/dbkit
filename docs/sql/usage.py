@@ -5,16 +5,15 @@ Set DATABASE_URL to use another database. The example drops and recreates its ta
 
 import os
 from dataclasses import dataclass
-from typing import Optional
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Mapped
 
 from sanctumlabs_dbkit.exceptions import ModelNotFoundError
 from sanctumlabs_dbkit.sql import SessionLocal, log_sql_statements, on_commit
-from sanctumlabs_dbkit.sql.repository import Repository
 from sanctumlabs_dbkit.sql.mixins import Base
 from sanctumlabs_dbkit.sql.models import BaseModel
+from sanctumlabs_dbkit.sql.repository import Repository
 from sanctumlabs_dbkit.sql.session import Session
 from sanctumlabs_dbkit.sql.utils import get_changes, has_any_changed, has_changed
 
@@ -26,7 +25,7 @@ log_sql_statements()
 # Defining a model
 class Address(BaseModel):
     line1: Mapped[str]
-    line2: Mapped[Optional[str]]
+    line2: Mapped[str | None]
     suburb: Mapped[str]
 
 
@@ -171,4 +170,4 @@ class CardReader(BaseModel):
     use_timestamp_as_not_deleted = False
 
     serial_number: Mapped[str]
-    name: Mapped[Optional[str]]
+    name: Mapped[str | None]

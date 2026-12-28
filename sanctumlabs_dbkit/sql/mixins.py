@@ -2,17 +2,17 @@
 Contains mixins that can be included in classes to add more functionality
 """
 
-from typing import Any, Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
-from sqlalchemy import DateTime, Dialect, func, BIGINT, Identity
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, declared_attr
-from sqlalchemy.dialects.postgresql import UUID as UUIDType
-from sqlalchemy.types import TypeDecorator
+
 import inflection
+from sqlalchemy import BIGINT, DateTime, Dialect, Identity, func
+from sqlalchemy.dialects.postgresql import UUID as UUIDType  # noqa: N811
+from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
+from sqlalchemy.types import TypeDecorator
 
 
-# pylint: disable=abstract-method,too-many-ancestors
 class TZDateTime(TypeDecorator):
     """TypeDecorator that ensures datetimes returned from DB are timezone-aware (UTC).
 
@@ -23,29 +23,27 @@ class TZDateTime(TypeDecorator):
     cache_ok = True
 
     def process_bind_param(
-        self, value: Optional[datetime], dialect: Dialect
-    ) -> Optional[datetime]:
+        self, value: datetime | None, dialect: Dialect
+    ) -> datetime | None:
         if value is not None and value.utcoffset() is not None:
-            return value.astimezone(timezone.utc)
+            return value.astimezone(UTC)
         return value
 
     def process_result_value(self, value: Any, dialect: Dialect) -> Any:
         if isinstance(value, datetime) and value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
+            return value.replace(tzinfo=UTC)
         return value
 
 
-_NOT_DELETED: datetime = datetime(1970, 1, 1, 0, 0, 1, 0, timezone.utc)
+_NOT_DELETED: datetime = datetime(1970, 1, 1, 0, 0, 1, 0, UTC)
 
 
-# pylint: disable=too-few-public-methods
 class Base(DeclarativeBase):
     """
     Base class for database models
     """
 
 
-# pylint: disable=too-few-public-methods
 class UUIDPrimaryKeyMixin:
     """
     Primary Key Mixin that sets a UUID column as a primary key with the type set to a UUID V4
@@ -56,18 +54,15 @@ class UUIDPrimaryKeyMixin:
     )
 
 
-# pylint: disable=too-few-public-methods
 class TimestampColumnsMixin:
     """
     Timestamp Column mixin that adds timestamp columns to a table
     """
 
-    # pylint: disable=not-callable
-    created_at: Mapped[Optional[datetime]] = mapped_column(
+    created_at: Mapped[datetime | None] = mapped_column(
         TZDateTime(timezone=True), server_default=func.now(), index=True
     )
-    # pylint: disable=not-callable
-    updated_at: Mapped[Optional[datetime]] = mapped_column(
+    updated_at: Mapped[datetime | None] = mapped_column(
         TZDateTime(timezone=True), onupdate=func.now(), index=True
     )
 
@@ -83,14 +78,16 @@ class SoftDeletedMixin:
     use_timestamp_as_not_deleted = True
 
     @classmethod
-    def not_deleted_value(cls) -> Optional[datetime]:
+    def not_deleted_value(cls) -> datetime | None:
         """Used to indicated whether a record has been deleted by returning the date of deletion"""
         return _NOT_DELETED if cls.use_timestamp_as_not_deleted else None
 
     @declared_attr
-    def deleted_at(self) -> Mapped[Optional[datetime]]:
+    def deleted_at(self) -> Mapped[datetime | None]:
         """Returns the date of the deleted record"""
-        return mapped_column(TZDateTime(timezone=True), default=self.not_deleted_value())
+        return mapped_column(
+            TZDateTime(timezone=True), default=self.not_deleted_value()
+        )
 
 
 class AuditedMixin:
@@ -98,7 +95,7 @@ class AuditedMixin:
     Mixin that contains audit information regarding database records, such as who updated a record
     """
 
-    updated_by: Mapped[Optional[str]]
+    updated_by: Mapped[str | None]
 
 
 class TableNameMixin:
@@ -121,7 +118,7 @@ class BigIntIdentityMixin:
           BaseModel class)
     """
 
-    id: Mapped[Optional[int]] = mapped_column(
+    id: Mapped[int | None] = mapped_column(
         Identity(start=1, cycle=False), primary_key=True, nullable=False, type_=BIGINT
     )
 

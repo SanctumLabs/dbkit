@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import List, Optional, cast
+from typing import cast
 
 import pytest
 from sqlalchemy import Table
@@ -12,7 +12,7 @@ from sanctumlabs_dbkit.sql.session import AsyncSession, AsyncSessionLocal
 
 
 class AsyncGadget(BaseModel):
-    name: Mapped[Optional[str]]
+    name: Mapped[str | None]
 
 
 @dataclass
@@ -24,10 +24,12 @@ class AuthUser:
 async def test_async_session_runs_on_commit_hooks_with_the_async_session() -> None:
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as connection:
-        await connection.run_sync(lambda c: cast(Table, AsyncGadget.__table__).create(c))
+        await connection.run_sync(
+            lambda c: cast(Table, AsyncGadget.__table__).create(c)
+        )
 
     AsyncSessionLocal.configure(bind=engine)
-    calls: List[AsyncSession] = []
+    calls: list[AsyncSession] = []
 
     async with AsyncSessionLocal() as session:
         on_commit_async(session, calls.append)
@@ -44,7 +46,7 @@ async def test_async_session_runs_on_commit_hooks_with_the_async_session() -> No
 async def test_async_session_does_not_run_on_commit_hooks_after_rollback() -> None:
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     AsyncSessionLocal.configure(bind=engine)
-    calls: List[AsyncSession] = []
+    calls: list[AsyncSession] = []
 
     async with AsyncSessionLocal() as session:
         await session.begin()
@@ -60,12 +62,16 @@ async def test_async_session_does_not_run_on_commit_hooks_after_rollback() -> No
 async def test_async_session_sets_updated_by_from_auth() -> None:
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as connection:
-        await connection.run_sync(lambda c: cast(Table, AsyncGadget.__table__).create(c))
+        await connection.run_sync(
+            lambda c: cast(Table, AsyncGadget.__table__).create(c)
+        )
 
     AsyncSessionLocal.configure(bind=engine)
 
     async with AsyncSessionLocal() as session:
-        setattr(session, "auth", AuthUser(user_uuid="685f423f-2cb1-48d1-a36b-c78fe28f9a14"))
+        setattr(
+            session, "auth", AuthUser(user_uuid="685f423f-2cb1-48d1-a36b-c78fe28f9a14")
+        )
         gadget = AsyncGadget(name="a")
         session.add(gadget)
         await session.commit()

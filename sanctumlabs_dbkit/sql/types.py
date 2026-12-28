@@ -4,16 +4,11 @@ Database Kit Types
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from decimal import Decimal
 from typing import (
     Any,
-    Callable,
-    Dict,
-    Iterable,
-    List,
-    Optional,
     SupportsIndex,
-    Type,
     TypeVar,
     cast,
 )
@@ -57,7 +52,6 @@ class SerializationOptions(BaseModel):
     exclude_defaults: bool = False
 
 
-# pylint: disable=abstract-method,too-many-ancestors
 class ColumnUsesPydanticModelsMixin(sa.types.TypeDecorator, TypeEngine[_T]):
     """
     ColumnUsesPydanticModelsMixin is a mixin class for serializing and deserializing pydantic models to/from
@@ -70,8 +64,8 @@ class ColumnUsesPydanticModelsMixin(sa.types.TypeDecorator, TypeEngine[_T]):
 
     def __init__(
         self,
-        model: Type[_T],
-        serialization_options: Optional[SerializationOptions] = None,
+        model: type[_T],
+        serialization_options: SerializationOptions | None = None,
     ):
         self.model = model
         self.serialization_options = serialization_options or SerializationOptions()
@@ -84,12 +78,12 @@ class ColumnUsesPydanticModelsMixin(sa.types.TypeDecorator, TypeEngine[_T]):
             return dialect.type_descriptor(JSONB(none_as_null=True))
         return dialect.type_descriptor(sa.JSON(none_as_null=True))
 
-    def _model_to_dict(self, value: _T) -> Dict[str, Any]:
+    def _model_to_dict(self, value: _T) -> dict[str, Any]:
         model_data = value.model_dump(
             exclude_defaults=self.serialization_options.exclude_defaults,
         )
 
-        return cast(Dict[str, Any], _normalise_json_compatible_value(model_data))
+        return cast(dict[str, Any], _normalise_json_compatible_value(model_data))
 
 
 def _normalise_json_compatible_value(value: Any) -> Any:
@@ -111,7 +105,6 @@ def _normalise_json_compatible_value(value: Any) -> Any:
     return value
 
 
-# pylint: disable=abstract-method, too-many-ancestors
 class PydanticModel(ColumnUsesPydanticModelsMixin):
     """
     A custom SQLAlchemy column type for declaring a field as a pydantic model.
@@ -123,13 +116,13 @@ class PydanticModel(ColumnUsesPydanticModelsMixin):
     """
 
     def process_bind_param(
-        self, value: Optional[BaseModel], dialect: Dialect
-    ) -> Optional[Dict[str, Any]]:
+        self, value: BaseModel | None, dialect: Dialect
+    ) -> dict[str, Any] | None:
         return self._model_to_dict(value) if value else None
 
     def process_result_value(
-        self, value: Optional[Any], dialect: Dialect
-    ) -> Optional[BaseModel]:
+        self, value: Any | None, dialect: Dialect
+    ) -> BaseModel | None:
         return (
             cast(BaseModel, self.model.model_validate(value))
             if value is not None
@@ -140,7 +133,6 @@ class PydanticModel(ColumnUsesPydanticModelsMixin):
         return f"PydanticModel{self.model.__name__}"
 
 
-# pylint: disable=abstract-method,too-few-public-methods
 class PydanticModelProxy(ObjectProxy):
     """
     A proxy class wrapping a pydantic model.
@@ -183,8 +175,8 @@ class MutablePydanticModel(Mutable):
     @classmethod
     def as_mutable(  # type: ignore[override]  # ty:ignore[incompatible-method-override]
         cls,
-        sqltype: Type[BaseModel],
-        serialization_options: Optional[SerializationOptions] = None,
+        sqltype: type[BaseModel],
+        serialization_options: SerializationOptions | None = None,
     ) -> TypeEngine[Any]:
         """Return a mutable `PydanticModel` column type for the given pydantic model class.
 
@@ -195,7 +187,7 @@ class MutablePydanticModel(Mutable):
         )
 
     @classmethod
-    def coerce(cls, key: str, value: Any) -> Optional[Any]:
+    def coerce(cls, key: str, value: Any) -> Any | None:
         if not isinstance(value, cls):
             if isinstance(value, BaseModel):
                 return cls(value)
@@ -211,7 +203,6 @@ class MutablePydanticModel(Mutable):
 
     def __getattr__(self, name: str) -> Any:
         if name == "proxied_model_instance":
-            # pylint: disable=no-member
             return super().__getattr__(name)  # type: ignore
         return getattr(self.proxied_model_instance, name)
 
@@ -226,15 +217,15 @@ class PydanticModelList(ColumnUsesPydanticModelsMixin):
     """
 
     def process_bind_param(
-        self, value: Optional[List[BaseModel]], dialect: Dialect
-    ) -> Optional[List[Dict[str, Any]]]:
+        self, value: list[BaseModel] | None, dialect: Dialect
+    ) -> list[dict[str, Any]] | None:
         if value is None:
             return None
         return [self._model_to_dict(model_instance) for model_instance in value]
 
     def process_result_value(
-        self, value: Optional[Any], dialect: Dialect
-    ) -> Optional[List[BaseModel]]:
+        self, value: Any | None, dialect: Dialect
+    ) -> list[BaseModel] | None:
         if value is None:
             return None
         return [self.model.model_validate(model_data) for model_data in value]
@@ -251,7 +242,7 @@ class MutablePydanticModelList(MutableList):
     `products: Mapped[List[Product]] = mapped_column(MutablePydanticModelList.as_mutable(Product))`
     """
 
-    def __init__(self, values: Optional[Iterable[_T]] = None):
+    def __init__(self, values: Iterable[_T] | None = None):
         values = values or []
 
         proxied_model_instances = [
@@ -264,8 +255,8 @@ class MutablePydanticModelList(MutableList):
     @classmethod
     def as_mutable(  # type: ignore[override]  # ty:ignore[incompatible-method-override]
         cls,
-        sqltype: Type[BaseModel],
-        serialization_options: Optional[SerializationOptions] = None,
+        sqltype: type[BaseModel],
+        serialization_options: SerializationOptions | None = None,
     ) -> TypeEngine[Any]:
         """Return a mutable `PydanticModelList` column type for the given pydantic model class.
 
@@ -305,14 +296,12 @@ def _create_proxied_pydantic_model(
     model_instance: object, mutable: Mutable
 ) -> PydanticModelProxy:
     if isinstance(model_instance, PydanticModelProxy):
-        # pylint: disable-next=protected-access
         if model_instance._self_mutable is mutable:
             return model_instance
         # A proxy from another column or row: re-wrap so changes are reported to this mutable
         model_instance = model_instance.__wrapped__
     if isinstance(model_instance, BaseModel):
         return PydanticModelProxy(model_instance, mutable)
-    # pylint: disable=broad-exception-raised
     raise Exception("The model instance must be a pydantic model")
 
 
@@ -349,7 +338,7 @@ def normalise_mutable_pydantic_model(v: Any) -> Any:
     return v
 
 
-def default_to_pydantic_model(model: Type[BaseModel]) -> Callable[[Any], Any]:
+def default_to_pydantic_model(model: type[BaseModel]) -> Callable[[Any], Any]:
     """
     A hook to automatically set a field to an instance of a pydantic model if constructing without a value.
 
@@ -369,6 +358,6 @@ def default_to_pydantic_model(model: Type[BaseModel]) -> Callable[[Any], Any]:
     """
 
     def _validator(v: Any) -> Any:
-        return model() if not v else v
+        return v or model()
 
     return _validator

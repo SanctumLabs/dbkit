@@ -1,18 +1,19 @@
-import os
 import json
-from datetime import datetime, timezone
+import os
+from collections.abc import Generator
+from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Generator
+from typing import Any
 from uuid import UUID
 
 import pytest
 from pydantic import BaseModel as PydanticBaseModel
 from sqlalchemy import create_engine
 
-from tests.sql import Business, Card, User
 from sanctumlabs_dbkit.sql import SessionLocal
 from sanctumlabs_dbkit.sql.models import Base
 from sanctumlabs_dbkit.sql.session import Session
+from tests.sql import Business, Card, User
 
 
 def pydantic_json_serializer(value: Any) -> str:
@@ -70,7 +71,7 @@ def database_session() -> Generator[Session, Any, None]:
                     first_name="Mr",
                     last_name="Robot",
                     email="mr.robot@sanctumlabs.com",
-                    deleted_at=datetime.now(timezone.utc),
+                    deleted_at=datetime.now(UTC),
                 ),
                 Business(name="SanctumLabs"),
                 Business(name="RusticW olf", is_active=False),
@@ -81,7 +82,7 @@ def database_session() -> Generator[Session, Any, None]:
                 Card(
                     uuid=UUID("89fbad38-aedb-491a-a579-ed0a69a9e7d6"),
                     number="67890",
-                    deleted_at=datetime.now(timezone.utc),
+                    deleted_at=datetime.now(UTC),
                 ),
             ]
         )
