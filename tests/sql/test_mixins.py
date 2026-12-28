@@ -1,10 +1,11 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from sqlalchemy import Column, MetaData, Table, create_engine, select, text
-from tests.sql import Card, User
+
+from sanctumlabs_dbkit.sql.mixins import TZDateTime
 from sanctumlabs_dbkit.sql.repository import Repository
 from sanctumlabs_dbkit.sql.session import Session
-from sanctumlabs_dbkit.sql.mixins import TZDateTime
+from tests.sql import Card, User
 
 
 def test_soft_deleted_mixin_subclasses_can_override_deleted_at(
@@ -25,7 +26,7 @@ def test_soft_deleted_mixin_defaults_to_timestamp_deleted_at(
 
     user = user_repo.find_or_raise("45a09352-4af5-4e46-a20e-29640cfd73dd")
 
-    assert user.deleted_at == datetime(1970, 1, 1, 0, 0, 1, 0, timezone.utc)
+    assert user.deleted_at == datetime(1970, 1, 1, 0, 0, 1, 0, UTC)
 
 
 def test_tz_datetime_preserves_non_utc_instants_in_sqlite() -> None:
@@ -43,8 +44,8 @@ def test_tz_datetime_preserves_non_utc_instants_in_sqlite() -> None:
         connection.execute(table.insert().values(value=original))
         restored = connection.execute(select(table.c.value)).scalar_one()
 
-    assert restored == original.astimezone(timezone.utc)
-    assert restored.tzinfo == timezone.utc
+    assert restored == original.astimezone(UTC)
+    assert restored.tzinfo == UTC
 
 
 def test_tz_datetime_treats_naive_values_as_utc_whatever_the_session_time_zone(
@@ -58,5 +59,5 @@ def test_tz_datetime_treats_naive_values_as_utc_whatever_the_session_time_zone(
     database_session.expire_all()
 
     assert database_session.get_one(Card, card.uuid).deleted_at == datetime(
-        2026, 12, 28, 12, 0, tzinfo=timezone.utc
+        2026, 12, 28, 12, 0, tzinfo=UTC
     )

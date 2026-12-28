@@ -22,7 +22,7 @@ sanctumlabs_dbkit/
     utils.py           get_changes, has_changed, has_any_changed
     alembic.py         render_item for alembic autogenerate of the pydantic column types
   exceptions.py, protocols.py, utils.py
-tests/                 pytest suite; tests/sql/* need PostgreSQL, the async tests use in-memory SQLite (aiosqlite)
+tests/                 pytest suite; tests/sql/* need PostgreSQL (async ones via asyncpg), tests/test_async_* use aiosqlite
 docs/sql/usage.py      sync usage example (psycopg2)
 docs/sql/async_usage.py  async usage example (asyncpg, a dev dependency)
 ```
@@ -41,21 +41,21 @@ was verified against a local PostgreSQL 16 with that user and database.
 
 ## Commands
 
-All of these are run in CI by `.github/workflows/{build,lint,tests}.yml` except `test-cover` and `run-examples`.
+All of these are run in CI by `.github/workflows/{build,lint,tests}.yml` except `test-cover`, `format` and `run-examples`.
 
 | Task | Command |
 |---|---|
 | Tests | `make test` (one file: `make test test=sql/test_types.py`) |
 | Tests + coverage | `make test-cover` |
-| Flake8 | `make lint-flake8` (runs the pre-commit flake8 hook) |
+| Ruff lint + format check | `make lint-ruff` (config in `pyproject.toml`, line length 88) |
 | mypy | `make lint-mypy` |
 | ty | `make lint-ty` |
-| Pylint | `make lint-pylint` (fail-under is 10.0, so any message fails) |
+| Format | `make format` (`ruff check --fix` then `ruff format`; rewrites files) |
 | Usage examples | `make run-examples` (needs the PostgreSQL above; drops and recreates the example tables) |
 | Build sdist + wheel | `make build` (installs the poetry-dynamic-versioning plugin; version comes from git tags) |
 
-`make lint` runs `black .` first, which **rewrites files**, and then the checks above. To check without
-changing anything, run the individual `lint-*` targets.
+`make lint` runs `lint-ruff`, `lint-mypy` and `lint-ty` and never changes files. Ruff is the only linter and
+formatter; the rule set is pinned in `[tool.ruff.lint]` so upgrading ruff does not change which rules run.
 
 ## Release
 
@@ -73,7 +73,8 @@ that is set (CI's checkout has no tags); the `version` in `pyproject.toml` is a 
 - Branch from `main` and open PRs into `main`. Use the PR template in `.github/PULL_REQUEST_TEMPLATE.md`. `@BrianLusina` owns all code
   (CODEOWNERS). Dependabot opens weekly pip update PRs.
 - Keep sync and async APIs in step: a change to `repository.py` or `session/session.py` usually needs the same change in
-  the async module.
+  the async module. Put repository logic that does no I/O (statement building, pk coercion, errors) in
+  `repository/_base.py` so both share it; `tests/sql/test_repository_contract.py` runs one suite against all eight classes.
 - Session hooks listen on the `Session` class; `AsyncSession` is backed by that `Session` via `sync_session_class`.
 
 ## Known gaps
@@ -81,6 +82,4 @@ that is set (CI's checkout has no tags); the `version` in `pyproject.toml` is a 
 - No NoSQL or document-store support despite the package names.
 - The usage examples in `docs/` are not run in CI, so they can drift from the API again; run `make run-examples`
   after changing a public API.
-- `make lint-ruff` reports about 90 findings and is not enforced by GitHub CI, though the GitLab mirror pipeline runs it (#475).
-- Open design questions and cleanups: #473 (repository duplication).
 - The Bitbucket/GitLab mirror sync and Slack jobs need secrets that are configured outside this repository.

@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Optional
 
 from sqlalchemy import UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -11,16 +10,16 @@ log_sql_statements()
 
 
 class User(BaseModel):
-    first_name: Mapped[Optional[str]]
-    last_name: Mapped[Optional[str]]
-    email: Mapped[Optional[str]]
+    first_name: Mapped[str | None]
+    last_name: Mapped[str | None]
+    email: Mapped[str | None]
     is_admin: Mapped[bool] = mapped_column(default=False)
 
     __table_args__ = (UniqueConstraint("email", "deleted_at"),)
 
 
 class Business(BaseModel):
-    name: Mapped[Optional[str]]
+    name: Mapped[str | None]
     is_active: Mapped[bool] = mapped_column(default=True)
 
 
@@ -29,7 +28,7 @@ class Card(BaseModel):
     use_timestamp_as_not_deleted = False
 
     number: Mapped[str]
-    name: Mapped[Optional[str]]
+    name: Mapped[str | None]
 
 
 class OutboxEvent(BaseOutboxEvent):

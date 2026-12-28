@@ -1,4 +1,3 @@
-from typing import Optional
 from unittest.mock import MagicMock
 from uuid import UUID, uuid4
 
@@ -6,11 +5,11 @@ import pytest
 from sqlalchemy import inspect
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tests.sql import AdminUser, User
 from sanctumlabs_dbkit.sql import CommitCallback, on_commit
 from sanctumlabs_dbkit.sql.models import AbstractBaseModel
 from sanctumlabs_dbkit.sql.repository import Repository
 from sanctumlabs_dbkit.sql.session import Session, transaction
+from tests.sql import AdminUser, User
 
 
 def test_hooks_are_processed_when_a_transaction_is_committed(
@@ -60,7 +59,7 @@ class Warehouse(AbstractBaseModel):
 
     pk = "id"
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    name: Mapped[Optional[str]]
+    name: Mapped[str | None]
 
 
 def test_updated_by_user_is_set_for_abstract_base_model_subclasses(
@@ -173,14 +172,16 @@ def test_nested_database_transaction_does_not_commit_if_nested_transaction_fails
     on_commit(database_session, hook1)
     on_commit(database_session, hook2)
 
-    with pytest.raises(Exception, match="The world is ending!"):
+    with (
+        pytest.raises(Exception, match="The world is ending!"),
+        database_session.begin(),
+    ):
+        database_session.add(user1)
+
         with database_session.begin():
-            database_session.add(user1)
+            database_session.add(user2)
 
-            with database_session.begin():
-                database_session.add(user2)
-
-            raise Exception("The world is ending!")
+        raise Exception("The world is ending!")
 
     assert not database_session.in_transaction()
 
@@ -318,7 +319,7 @@ def test_transaction_decorator_pattern2(database_session: Session) -> None:
             self.session = session
 
         @transaction
-        def create(self, user: User, hook: Optional[CommitCallback] = None) -> None:
+        def create(self, user: User, hook: CommitCallback | None = None) -> None:
             self.session.add(user)
 
             if hook:

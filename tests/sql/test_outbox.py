@@ -1,12 +1,12 @@
 import asyncio
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from sqlalchemy import make_url, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from tests.sql import OutboxEvent
 from sanctumlabs_dbkit.sql.session import Session
+from tests.sql import OutboxEvent
 
 NAIROBI = timezone(timedelta(hours=3))
 
@@ -39,7 +39,7 @@ def test_outbox_timestamp_columns_are_timezone_aware(database_session: Session) 
 
 def test_outbox_created_defaults_to_now_in_utc(database_session: Session) -> None:
     database_session.execute(text("SET TIME ZONE 'Africa/Nairobi'"))
-    before = datetime.now(timezone.utc)
+    before = datetime.now(UTC)
 
     event = _event()
     database_session.add(event)
@@ -51,7 +51,7 @@ def test_outbox_created_defaults_to_now_in_utc(database_session: Session) -> Non
     ).scalar_one()
 
     assert created.tzinfo is not None
-    assert before <= created <= datetime.now(timezone.utc)
+    assert before <= created <= datetime.now(UTC)
 
 
 def test_outbox_sent_time_keeps_the_instant_of_aware_and_naive_values(
@@ -64,7 +64,7 @@ def test_outbox_sent_time_keeps_the_instant_of_aware_and_naive_values(
     database_session.commit()
     database_session.expire_all()
 
-    expected = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+    expected = datetime(2026, 12, 28, 12, 0, tzinfo=UTC)
     assert database_session.get_one(OutboxEvent, aware.id).sent_time == expected
     assert database_session.get_one(OutboxEvent, naive.id).sent_time == expected
 
@@ -97,4 +97,4 @@ def test_outbox_event_can_be_saved_through_an_async_session(
     event_id = asyncio.run(save())
 
     stored = database_session.get_one(OutboxEvent, event_id)
-    assert stored.sent_time == datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+    assert stored.sent_time == datetime(2026, 12, 28, 12, 0, tzinfo=UTC)

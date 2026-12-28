@@ -2,15 +2,12 @@
 Alembic utilities
 """
 
-from typing import Any, Literal, Union
+from typing import Any, Literal
 
 from sanctumlabs_dbkit.sql.types import PydanticModel, PydanticModelList
 
 
-# pylint: disable=unused-argument
-def render_item(
-    type_: str, obj: Any, autogen_context: Any
-) -> Union[str, Literal[False]]:
+def render_item(type_: str, obj: Any, autogen_context: Any) -> str | Literal[False]:
     """
     A custom renderer for the `alembic` migration framework which caters for our custom SQLAlchemy pydantic types.
 

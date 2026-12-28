@@ -5,8 +5,8 @@ Async Session module contains implementation logic for a database session
 import functools
 from typing import Any, cast
 
+from sqlalchemy.ext.asyncio import AsyncSession as BaseAsyncSession
 from sqlalchemy.ext.asyncio import (
-    AsyncSession as BaseAsyncSession,
     AsyncSessionTransaction,
     async_sessionmaker,
 )
@@ -15,7 +15,6 @@ from sanctumlabs_dbkit.sql.session.session import Session
 from sanctumlabs_dbkit.sql.session.types import FuncT
 
 
-# pylint: disable-next=abstract-method
 class AsyncSession(BaseAsyncSession):
     """
     Session that subclasses SQLAlchemy Base Session class adding more functionality around a database session
@@ -74,7 +73,6 @@ def async_transaction(func: FuncT) -> FuncT:
     @functools.wraps(func)
     async def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
         if not self.session or not isinstance(self.session, AsyncSession):
-            # pylint: disable=broad-exception-raised
             raise Exception(
                 "The @transaction decorator requires that an instance variable `session` be set to an instance of "
                 "AsyncSession."
@@ -86,5 +84,4 @@ def async_transaction(func: FuncT) -> FuncT:
     return cast(FuncT, wrapper)
 
 
-# pylint: disable-next=invalid-name
 AsyncSessionLocal = async_sessionmaker(class_=AsyncSession)

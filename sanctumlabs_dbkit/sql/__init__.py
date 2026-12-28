@@ -2,19 +2,19 @@
 DBKit module entrypoint
 """
 
-from typing import List, Optional, cast
+from typing import cast
 
-from sqlalchemy_utils import force_instant_defaults
 from sqlalchemy import Sequence, event
 from sqlalchemy.ext.asyncio import async_session
 from sqlalchemy.orm import SessionTransaction, UOWTransaction
+from sqlalchemy_utils import force_instant_defaults
 
-from sanctumlabs_dbkit.sql.session import Session, SessionLocal
-from sanctumlabs_dbkit.sql.logger import log_sql_statements
-from sanctumlabs_dbkit.sql.types import CommitCallback
-from sanctumlabs_dbkit.sql.callbacks import on_commit
-from sanctumlabs_dbkit.sql.models import AbstractBaseModel, BaseModel
 from sanctumlabs_dbkit.protocols import User
+from sanctumlabs_dbkit.sql.callbacks import on_commit
+from sanctumlabs_dbkit.sql.logger import log_sql_statements
+from sanctumlabs_dbkit.sql.models import AbstractBaseModel, BaseModel
+from sanctumlabs_dbkit.sql.session import Session, SessionLocal
+from sanctumlabs_dbkit.sql.types import CommitCallback
 from sanctumlabs_dbkit.utils import set_updated_by
 
 # sets defaults for columns in the models on instantiation
@@ -30,7 +30,7 @@ def process_hooks(current_session: Session) -> None:
     """
     if not current_session.in_nested_transaction():
         hooks = cast(
-            List[CommitCallback], current_session.info.get("on_commit_hooks", [])
+            list[CommitCallback], current_session.info.get("on_commit_hooks", [])
         )
 
         while hooks:
@@ -51,18 +51,21 @@ def remove_remaining_hooks(
         current_session.info.pop("on_commit_hooks", None)
 
 
-# pylint: disable=unused-argument
 @event.listens_for(Session, "before_flush")
 def before_flush(
     current_session: Session,
     flush_context: UOWTransaction,
-    instances: Optional[Sequence],
+    instances: Sequence | None,
 ) -> None:
     """Hook that sets the updated_by field for entities before flushing the changes with the current session.
 
     The user is read from an `auth` attribute on the session, or on the AsyncSession wrapping it.
     """
-    auth_session = current_session if hasattr(current_session, "auth") else async_session(current_session)
+    auth_session = (
+        current_session
+        if hasattr(current_session, "auth")
+        else async_session(current_session)
+    )
     if hasattr(auth_session, "auth"):
         user = cast(User, getattr(auth_session, "auth"))
 
@@ -73,13 +76,13 @@ def before_flush(
 
 
 __all__ = [
-    "process_hooks",
-    "remove_remaining_hooks",
+    "BaseModel",
+    "CommitCallback",
+    "Session",
+    "SessionLocal",
     "before_flush",
     "log_sql_statements",
     "on_commit",
-    "SessionLocal",
-    "Session",
-    "CommitCallback",
-    "BaseModel",
+    "process_hooks",
+    "remove_remaining_hooks",
 ]
