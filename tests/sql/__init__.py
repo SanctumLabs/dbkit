@@ -5,7 +5,7 @@ from sqlalchemy import UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from sanctumlabs_dbkit.sql import log_sql_statements
-from sanctumlabs_dbkit.sql.models import BaseModel
+from sanctumlabs_dbkit.sql.models import BaseModel, BaseOutboxEvent
 
 log_sql_statements()
 
@@ -30,6 +30,10 @@ class Card(BaseModel):
 
     number: Mapped[str]
     name: Mapped[Optional[str]]
+
+
+class OutboxEvent(BaseOutboxEvent):
+    pass
 
 
 @dataclass

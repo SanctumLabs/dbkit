@@ -17,6 +17,8 @@ class TZDateTime(TypeDecorator):
     """TypeDecorator that ensures datetimes returned from DB are timezone-aware (UTC).
 
     SQLite stores datetimes without timezone info; this decorator attaches UTC tzinfo when missing.
+    Naive values are treated as UTC when written too, so every driver stores the same instant: otherwise
+    psycopg2 reads a naive value in the database session's time zone while asyncpg treats it as UTC.
     """
 
     impl = DateTime
@@ -25,9 +27,11 @@ class TZDateTime(TypeDecorator):
     def process_bind_param(
         self, value: Optional[datetime], dialect: Dialect
     ) -> Optional[datetime]:
-        if value is not None and value.utcoffset() is not None:
-            return value.astimezone(timezone.utc)
-        return value
+        if value is None:
+            return None
+        if value.utcoffset() is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
 
     def process_result_value(self, value: Any, dialect: Dialect) -> Any:
         if isinstance(value, datetime) and value.tzinfo is None:
