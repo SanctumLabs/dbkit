@@ -123,13 +123,16 @@ class Cart(BaseModel):
     )
 
 
-class Wishlist(BaseModel):
-    # Non-nullable: `Mapped[List[...]]` without `nullable=True` gives a NOT NULL column
-    products: Mapped[List[Product]] = mapped_column(PydanticModelList(Product))
+class Wishlist(BaseModel):  # pylint: disable=too-many-ancestors
+    """A model whose list column is NOT NULL, (no `nullable=True`)."""
+
+    products: Mapped[list[Product]] = mapped_column(PydanticModelList(Product))
 
 
-class Order(BaseModel):
-    products: Mapped[List[Product]] = mapped_column(
+class Order(BaseModel):  # pylint: disable=too-many-ancestors
+    """A model whose mutable list column defaults to an empty list."""
+
+    products: Mapped[list[Product]] = mapped_column(
         MutablePydanticModelList.as_mutable(Product), default=list
     )
 
@@ -380,6 +383,8 @@ def test_sqlalchemy_serializes_value_in_pydantic_model_list_column_when_value_is
 def test_sqlalchemy_stores_empty_pydantic_model_list_as_empty_json_array(
     database_session: Session,
 ) -> None:
+    """An empty list is stored as a JSON array, reads back as [] and can be appended to."""
+
     with database_session.begin():
         cart = Cart(shipping_first_name="Matthew", products=[])
 
@@ -410,6 +415,8 @@ def test_sqlalchemy_stores_empty_pydantic_model_list_as_empty_json_array(
 def test_sqlalchemy_stores_empty_json_array_when_pydantic_model_list_is_emptied(
     database_session: Session,
 ) -> None:
+    """Emptying a populated list stores [] rather than NULL."""
+
     with database_session.begin():
         cart = Cart(
             shipping_first_name="Matthew",
@@ -432,6 +439,8 @@ def test_sqlalchemy_stores_empty_json_array_when_pydantic_model_list_is_emptied(
 def test_sqlalchemy_reads_existing_empty_json_array_as_empty_pydantic_model_list(
     database_session: Session,
 ) -> None:
+    """A row that already holds a JSON [] reads back as [] rather than None."""
+
     with database_session.begin():
         cart = Cart(shipping_first_name="Matthew")
 
@@ -448,6 +457,8 @@ def test_sqlalchemy_reads_existing_empty_json_array_as_empty_pydantic_model_list
 def test_sqlalchemy_stores_empty_pydantic_model_list_in_non_nullable_column(
     database_session: Session,
 ) -> None:
+    """A NOT NULL list column accepts an empty list."""
+
     assert not Wishlist.__table__.c.products.nullable
 
     with database_session.begin():
@@ -463,6 +474,8 @@ def test_sqlalchemy_stores_empty_pydantic_model_list_in_non_nullable_column(
 def test_pydantic_model_list_column_uses_list_default_when_no_value_is_given(
     database_session: Session,
 ) -> None:
+    """`default=list` stores an empty list when no value is given."""
+
     with database_session.begin():
         order = Order()
 
