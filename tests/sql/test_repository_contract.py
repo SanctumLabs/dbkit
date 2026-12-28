@@ -7,7 +7,7 @@ implementations (and the combined and split read/write classes) are held to one 
 import inspect
 import os
 from datetime import datetime, timezone
-from typing import Any, AsyncGenerator, Optional
+from typing import Any, AsyncGenerator, Optional, Sequence
 from uuid import UUID
 
 import pytest
@@ -54,7 +54,7 @@ ASYNC_TYPES = {
     AsyncWriteRepository,
 }
 
-FIND_TYPES = [
+FIND_TYPES: list[Any] = [
     Repository,
     BaseRepository,
     ReadRepository,
@@ -64,11 +64,21 @@ FIND_TYPES = [
     AsyncReadRepository,
     AsyncWriteRepository,
 ]
-READ_TYPES = [Repository, ReadRepository, AsyncRepository, AsyncReadRepository]
-WRITE_TYPES = [Repository, WriteRepository, AsyncRepository, AsyncWriteRepository]
+READ_TYPES: list[Any] = [
+    Repository,
+    ReadRepository,
+    AsyncRepository,
+    AsyncReadRepository,
+]
+WRITE_TYPES: list[Any] = [
+    Repository,
+    WriteRepository,
+    AsyncRepository,
+    AsyncWriteRepository,
+]
 
 
-def _ids(types: list[type]) -> list[Any]:
+def _ids(types: Sequence[Any]) -> list[Any]:
     return [pytest.param(t, id=t.__name__) for t in types]
 
 
@@ -101,7 +111,7 @@ async def async_database_session(
 
 
 @pytest.fixture
-def session(request: pytest.FixtureRequest, repository_type: type) -> Any:
+def session(request: pytest.FixtureRequest, repository_type: Any) -> Any:
     """The session matching the repository under test, resolved before the test body runs"""
     if repository_type in ASYNC_TYPES:
         return request.getfixturevalue("async_database_session")
@@ -110,7 +120,7 @@ def session(request: pytest.FixtureRequest, repository_type: type) -> Any:
 
 @pytest.fixture
 def make_repo(session: Any) -> Any:
-    def make(repository_type: type, model: type = User) -> Any:
+    def make(repository_type: Any, model: Any = User) -> Any:
         return repository_type(model=model, session=session)
 
     return make
@@ -120,7 +130,7 @@ def make_repo(session: Any) -> Any:
 class TestFind:
     @pytest.mark.asyncio
     async def test_finds_by_string_or_uuid_pk(
-        self, make_repo: Any, repository_type: type
+        self, make_repo: Any, repository_type: Any
     ) -> None:
         repo = make_repo(repository_type)
 
@@ -133,7 +143,7 @@ class TestFind:
 
     @pytest.mark.asyncio
     async def test_returns_none_for_missing_or_malformed_pk(
-        self, make_repo: Any, repository_type: type
+        self, make_repo: Any, repository_type: Any
     ) -> None:
         repo = make_repo(repository_type)
 
@@ -142,7 +152,7 @@ class TestFind:
 
     @pytest.mark.asyncio
     async def test_hides_soft_deleted_unless_included(
-        self, make_repo: Any, repository_type: type
+        self, make_repo: Any, repository_type: Any
     ) -> None:
         users = make_repo(repository_type)
         cards = make_repo(repository_type, Card)
@@ -158,7 +168,7 @@ class TestFind:
 
     @pytest.mark.asyncio
     async def test_finds_models_without_soft_deletion(
-        self, make_repo: Any, repository_type: type, session: Any
+        self, make_repo: Any, repository_type: Any, session: Any
     ) -> None:
         event = _outbox_event()
         session.add(event)
@@ -173,13 +183,15 @@ class TestFind:
 @pytest.mark.parametrize("repository_type", _ids(READ_TYPES))
 class TestRead:
     @pytest.mark.asyncio
-    async def test_find_or_raise(self, make_repo: Any, repository_type: type) -> None:
+    async def test_find_or_raise(self, make_repo: Any, repository_type: Any) -> None:
         repo = make_repo(repository_type)
 
         user = await resolve(repo.find_or_raise(JOHN))
         assert user.email == "j.doe@sanctumlabs.com"
 
-        with pytest.raises(ModelNotFoundError, match=f"The model User {ROBOT} does not exist"):
+        with pytest.raises(
+            ModelNotFoundError, match=f"The model User {ROBOT} does not exist"
+        ):
             await resolve(repo.find_or_raise(ROBOT))
 
         robot = await resolve(repo.find_or_raise(ROBOT, include_deleted=True))
@@ -189,7 +201,7 @@ class TestRead:
             await resolve(repo.find_or_raise(MISSING))
 
     @pytest.mark.asyncio
-    async def test_all(self, make_repo: Any, repository_type: type) -> None:
+    async def test_all(self, make_repo: Any, repository_type: Any) -> None:
         repo = make_repo(repository_type)
 
         live = await resolve(repo.all())
@@ -207,7 +219,7 @@ class TestRead:
 
     @pytest.mark.asyncio
     async def test_list_orders_newest_first_then_by_pk(
-        self, make_repo: Any, repository_type: type, session: Any
+        self, make_repo: Any, repository_type: Any, session: Any
     ) -> None:
         tied = datetime(2030, 1, 1, tzinfo=timezone.utc)
         newest = datetime(2031, 1, 1, tzinfo=timezone.utc)
@@ -230,7 +242,7 @@ class TestRead:
 
     @pytest.mark.asyncio
     async def test_list_defaults_and_soft_deletion(
-        self, make_repo: Any, repository_type: type, session: Any
+        self, make_repo: Any, repository_type: Any, session: Any
     ) -> None:
         session.add_all([User(email=f"bulk{i}@sanctumlabs.com") for i in range(25)])
         await resolve(session.flush())
@@ -243,7 +255,7 @@ class TestRead:
 
     @pytest.mark.asyncio
     async def test_list_works_for_outbox_models(
-        self, make_repo: Any, repository_type: type, session: Any
+        self, make_repo: Any, repository_type: Any, session: Any
     ) -> None:
         older, newer = _outbox_event(), _outbox_event()
         older.created = datetime(2030, 1, 1)
@@ -261,7 +273,7 @@ class TestRead:
 class TestWrite:
     @pytest.mark.asyncio
     async def test_create_adds_without_flushing(
-        self, make_repo: Any, repository_type: type, session: Any
+        self, make_repo: Any, repository_type: Any, session: Any
     ) -> None:
         repo = make_repo(repository_type)
 
@@ -273,7 +285,7 @@ class TestWrite:
 
     @pytest.mark.asyncio
     async def test_create_with_refresh_loads_server_defaults(
-        self, make_repo: Any, repository_type: type, session: Any
+        self, make_repo: Any, repository_type: Any, session: Any
     ) -> None:
         repo = make_repo(repository_type)
 
@@ -285,7 +297,7 @@ class TestWrite:
 
     @pytest.mark.asyncio
     async def test_delete_soft_deletes(
-        self, make_repo: Any, repository_type: type
+        self, make_repo: Any, repository_type: Any
     ) -> None:
         repo = make_repo(repository_type)
         before = datetime.now(timezone.utc)
@@ -299,7 +311,7 @@ class TestWrite:
 
     @pytest.mark.asyncio
     async def test_delete_ignores_missing_and_already_deleted(
-        self, make_repo: Any, repository_type: type
+        self, make_repo: Any, repository_type: Any
     ) -> None:
         repo = make_repo(repository_type)
         robot = await resolve(repo.find(ROBOT, include_deleted=True))
@@ -312,7 +324,7 @@ class TestWrite:
 
     @pytest.mark.asyncio
     async def test_delete_rejects_models_without_soft_deletion(
-        self, make_repo: Any, repository_type: type
+        self, make_repo: Any, repository_type: Any
     ) -> None:
         repo = make_repo(repository_type, ContractOutboxEvent)
 
@@ -326,7 +338,7 @@ class TestWrite:
 @pytest.mark.parametrize("repository_type", _ids(READ_TYPES + WRITE_TYPES))
 @pytest.mark.asyncio
 async def test_overridden_find_is_used_by_dependent_methods(
-    make_repo: Any, repository_type: type
+    make_repo: Any, repository_type: Any
 ) -> None:
     """Subclasses can override `find`; `find_or_raise` and `delete` go through it"""
     calls: list[Any] = []
@@ -338,14 +350,14 @@ async def test_overridden_find_is_used_by_dependent_methods(
 
     if is_async:
 
-        class Async(repository_type):  # type: ignore[valid-type,misc]
+        class Async(repository_type):  # type: ignore[misc]
             async def find(self, pk: Any, include_deleted: bool = False) -> Any:
                 return record(pk, include_deleted)
 
         subclass: type = Async
     else:
 
-        class Sync(repository_type):  # type: ignore[valid-type,misc]
+        class Sync(repository_type):  # type: ignore[misc]
             def find(self, pk: Any, include_deleted: bool = False) -> Any:
                 return record(pk, include_deleted)
 
@@ -382,7 +394,7 @@ SIGNATURES = {
 
 
 @pytest.mark.parametrize("repository_type", _ids(FIND_TYPES))
-def test_public_api(repository_type: type) -> None:
+def test_public_api(repository_type: Any) -> None:
     """Method names, signatures and sync/async-ness are part of the published API"""
     name = repository_type.__name__.removeprefix("Async")
     is_async = repository_type in ASYNC_TYPES
@@ -396,12 +408,14 @@ def test_public_api(repository_type: type) -> None:
 
     for method in public:
         function = getattr(repository_type, method)
-        assert str(inspect.signature(function)).replace("typing.", "") == SIGNATURES[method]
+        assert (
+            str(inspect.signature(function)).replace("typing.", "")
+            == SIGNATURES[method]
+        )
         expect_async = is_async and method != "query"
         assert inspect.iscoroutinefunction(function) is expect_async, method
 
-    init = inspect.signature(repository_type.__init__)
-    assert list(init.parameters) == ["self", "model", "session"]
+    assert list(inspect.signature(repository_type).parameters) == ["model", "session"]
 
 
 def _outbox_event() -> ContractOutboxEvent:
@@ -415,3 +429,23 @@ def _outbox_event() -> ContractOutboxEvent:
         partition_key="p",
         payload=b"{}",
     )
+
+
+@pytest.mark.parametrize(
+    "combined, read, write, base",
+    [
+        (Repository, ReadRepository, WriteRepository, BaseRepository),
+        (
+            AsyncRepository,
+            AsyncReadRepository,
+            AsyncWriteRepository,
+            AsyncBaseRepository,
+        ),
+    ],
+)
+def test_repository_combines_read_and_write(
+    combined: Any, read: Any, write: Any, base: Any
+) -> None:
+    """The combined repository is built from the read and write repositories"""
+    assert combined.__mro__[1:4] == (read, write, base)
+    assert issubclass(read, base) and issubclass(write, base)
