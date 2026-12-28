@@ -14,6 +14,7 @@ from sanctumlabs_dbkit.sql.types import (
     MutablePydanticModel,
     MutablePydanticModelList,
     PydanticModel,
+    PydanticModelList,
     SerializationOptions,
 )
 
@@ -119,6 +120,20 @@ class Cart(BaseModel):
     )
     attribution_source: Mapped[Optional[AttributionSource]] = mapped_column(
         PydanticModel(AttributionSource)
+    )
+
+
+class Wishlist(BaseModel):  # pylint: disable=too-many-ancestors
+    """A model whose list column is NOT NULL, (no `nullable=True`)."""
+
+    products: Mapped[list[Product]] = mapped_column(PydanticModelList(Product))
+
+
+class Order(BaseModel):  # pylint: disable=too-many-ancestors
+    """A model whose mutable list column defaults to an empty list."""
+
+    products: Mapped[list[Product]] = mapped_column(
+        MutablePydanticModelList.as_mutable(Product), default=list
     )
 
 
@@ -363,6 +378,112 @@ def test_sqlalchemy_serializes_value_in_pydantic_model_list_column_when_value_is
         database_session.add(cart)
 
     assert cart.products is None
+
+
+def test_sqlalchemy_stores_empty_pydantic_model_list_as_empty_json_array(
+    database_session: Session,
+) -> None:
+    """An empty list is stored as a JSON array, reads back as [] and can be appended to."""
+
+    with database_session.begin():
+        cart = Cart(shipping_first_name="Matthew", products=[])
+
+        database_session.add(cart)
+
+    database_session.expire(cart)
+
+    assert cart.products == []
+
+    row = database_session.execute(
+        text("SELECT products IS NULL AS is_null, products FROM carts")
+    ).one()
+
+    assert not row.is_null
+    assert row.products == []
+
+    with database_session.begin():
+        cart.products.append(
+            Product(name="Kit Kat Chunky", brand="Kit Kat", price=Decimal("2.45"))
+        )
+
+    database_session.expire(cart)
+
+    assert len(cart.products) == 1
+    assert cart.products[0].name == "Kit Kat Chunky"
+
+
+def test_sqlalchemy_stores_empty_json_array_when_pydantic_model_list_is_emptied(
+    database_session: Session,
+) -> None:
+    """Emptying a populated list stores [] rather than NULL."""
+
+    with database_session.begin():
+        cart = Cart(
+            shipping_first_name="Matthew",
+            products=[
+                Product(name="Kit Kat Chunky", brand="Kit Kat", price=Decimal("2.45")),
+            ],
+        )
+
+        database_session.add(cart)
+
+    with database_session.begin():
+        cart.products.pop()
+
+    database_session.expire(cart)
+
+    assert cart.products == []
+    assert database_session.execute(text("SELECT products IS NULL FROM carts")).scalar() is False
+
+
+def test_sqlalchemy_reads_existing_empty_json_array_as_empty_pydantic_model_list(
+    database_session: Session,
+) -> None:
+    """A row that already holds a JSON [] reads back as [] rather than None."""
+
+    with database_session.begin():
+        cart = Cart(shipping_first_name="Matthew")
+
+        database_session.add(cart)
+
+    with database_session.begin():
+        database_session.execute(text("UPDATE carts SET products = '[]'"))
+
+    database_session.expire(cart)
+
+    assert cart.products == []
+
+
+def test_sqlalchemy_stores_empty_pydantic_model_list_in_non_nullable_column(
+    database_session: Session,
+) -> None:
+    """A NOT NULL list column accepts an empty list."""
+
+    assert not Wishlist.__table__.c.products.nullable
+
+    with database_session.begin():
+        wishlist = Wishlist(products=[])
+
+        database_session.add(wishlist)
+
+    database_session.expire(wishlist)
+
+    assert wishlist.products == []
+
+
+def test_pydantic_model_list_column_uses_list_default_when_no_value_is_given(
+    database_session: Session,
+) -> None:
+    """`default=list` stores an empty list when no value is given."""
+
+    with database_session.begin():
+        order = Order()
+
+        database_session.add(order)
+
+    database_session.expire(order)
+
+    assert order.products == []
 
 
 def test_sqlalchemy_updates_value_in_pydantic_model_list_column_when_model_updates(

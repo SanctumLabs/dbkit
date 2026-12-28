@@ -221,21 +221,23 @@ class PydanticModelList(ColumnUsesPydanticModelsMixin):
     A custom SQLAlchemy column type for declaring a field as a list of pydantic models.
 
     `products: Mapped[List[Product]] = mapped_column(PydanticModelList(Product))`
+
+    An empty list is stored as an empty JSON array and reads back as `[]`. Only `None` is stored as SQL `NULL`.
     """
 
     def process_bind_param(
         self, value: Optional[List[BaseModel]], dialect: Dialect
     ) -> Optional[List[Dict[str, Any]]]:
-        if value:
-            return [self._model_to_dict(model_instance) for model_instance in value]
-        return None
+        if value is None:
+            return None
+        return [self._model_to_dict(model_instance) for model_instance in value]
 
     def process_result_value(
         self, value: Optional[Any], dialect: Dialect
     ) -> Optional[List[BaseModel]]:
-        if value:
-            return [self.model.model_validate(model_data) for model_data in value]
-        return None
+        if value is None:
+            return None
+        return [self.model.model_validate(model_data) for model_data in value]
 
 
 class MutablePydanticModelList(MutableList):
