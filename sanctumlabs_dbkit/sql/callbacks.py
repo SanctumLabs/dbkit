@@ -19,9 +19,10 @@ def on_commit(current_session: Session, callback: CommitCallback) -> None:
 def on_commit_async(
     current_session: AsyncSession, callback: CommitCallbackAsync
 ) -> None:
-    """Sets an async commit callback to the current session"""
+    """Sets a commit callback on an async session. The callback is called with the async session after the
+    outermost transaction commits."""
     commit_hooks = cast(
-        List[CommitCallbackAsync],
+        List[CommitCallback],
         current_session.info.setdefault("on_commit_hooks", []),
     )
-    commit_hooks.append(callback)
+    commit_hooks.append(lambda _: callback(current_session))

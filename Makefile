@@ -40,7 +40,7 @@ test: ## Runs tests
 
 .PHONY: test-cover
 test-cover: ## Runs tests with coverage
-	poetry run coverage run --source='./sanctumlabs_dbkit/' -m pytest -v --junitxml junit-report.xml tests/ && coverage xml && coverage report -m
+	poetry run coverage run --source='./sanctumlabs_dbkit/' -m pytest -v --junitxml junit-report.xml tests/ && poetry run coverage xml && poetry run coverage report -m
 
 .PHONY: format-black
 format-black: ## Formats the files with black
@@ -78,10 +78,10 @@ clean: ## removes dist folder
 	rm -rf dist
 
 .PHONY: build
-build: ## builds project
+build: ## builds project; set VERSION=vX.Y.Z to override the version derived from git tags
 	poetry self add "poetry-dynamic-versioning[plugin]"
 	poetry dynamic-versioning enable
-	poetry build
+	$(if $(VERSION),POETRY_DYNAMIC_VERSIONING_BYPASS=$(patsubst v%,%,$(VERSION)) )poetry build
 
 .PHONY: publish-gitlab
 publish-gitlab: build ## publish python package to Gitlab package registry
@@ -89,4 +89,4 @@ publish-gitlab: build ## publish python package to Gitlab package registry
 
 .PHONY: publish-pypi
 publish-pypi: build ## publish python package to PyPI
-	poetry run twine upload --verbose -u '__token__' dist/*
+	poetry run twine upload --verbose --skip-existing -u '__token__' dist/*

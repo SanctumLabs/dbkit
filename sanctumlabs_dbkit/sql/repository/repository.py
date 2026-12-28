@@ -111,9 +111,8 @@ class Repository(RepositoryQueryMixin[T], Generic[T]):
         self, limit: int = 20, offset: int = 0, include_deleted: bool = False
     ) -> Sequence[T]:
         """Returns a list of records for the given database record"""
-        # Order by created_at DESC, with a deterministic secondary ordering.
-        # Prefer `email` if the model has it (useful for User), otherwise fall back to PK.
-        secondary = getattr(self.model, "email", None) or getattr(self.model, self.model.pk)
+        # Order by created_at DESC, breaking ties on the primary key so the order is deterministic.
+        secondary = getattr(self.model, self.model.pk)
 
         statement = (
             self.query(include_deleted)
@@ -160,7 +159,7 @@ class BaseRepository(RepositoryQueryMixin[T], Generic[T], metaclass=ABCMeta):
         return self.session.scalars(statement).first()
 
 
-class WriteRepository(BaseRepository, Generic[T]):
+class WriteRepository(BaseRepository[T]):
     """
     A base class for implementing write operations on a Repository or DAO.
 
@@ -192,7 +191,7 @@ class WriteRepository(BaseRepository, Generic[T]):
             self.session.flush()
             self.session.refresh(model_instance)
 
-        return cast(T, model_instance)
+        return model_instance
 
     def delete(self, pk: Any) -> None:
         """Deletes a given record with the given primary key"""
@@ -209,7 +208,7 @@ class WriteRepository(BaseRepository, Generic[T]):
             entity.deleted_at = datetime.now(timezone.utc)
 
 
-class ReadRepository(BaseRepository, Generic[T]):
+class ReadRepository(BaseRepository[T]):
     """
     A base class for implementing read operations on a Repository or DAO.
 
@@ -246,9 +245,8 @@ class ReadRepository(BaseRepository, Generic[T]):
         self, limit: int = 20, offset: int = 0, include_deleted: bool = False
     ) -> Sequence[T]:
         """Returns a list of records for the given database record"""
-        # Order by created_at DESC, with a deterministic secondary ordering.
-        # Prefer `email` if the model has it (useful for User), otherwise fall back to PK.
-        secondary = getattr(self.model, "email", None) or getattr(self.model, self.model.pk)
+        # Order by created_at DESC, breaking ties on the primary key so the order is deterministic.
+        secondary = getattr(self.model, self.model.pk)
 
         statement = (
             self.query(include_deleted)

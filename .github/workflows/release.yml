@@ -14,3 +14,42 @@ jobs:
     uses: SanctumLabs/ci-workflows/.github/workflows/release-semantic.yml@main
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
+
+  # semantic-release pushes its tag with GITHUB_TOKEN, and events created with GITHUB_TOKEN do not start other
+  # workflows, so publish.yml never runs for those tags. Publish from this workflow instead.
+  release-tag:
+    name: Find release tag
+    needs: release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - name: Find the tag semantic-release created for this commit
+        id: tag
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          tag=$(git ls-remote --tags "https://github.com/${REPOSITORY}.git" \
+            | awk -v sha="$SHA" '$1 == sha { sub("refs/tags/", "", $2); sub(/\^\{\}$/, "", $2); print $2 }' \
+            | head -n 1)
+          if [ -n "$tag" ] && curl -sf "https://pypi.org/pypi/sanctumlabs-dbkit/${tag#v}/json" > /dev/null; then
+            echo "$tag is already on PyPI"
+            tag=""
+          fi
+          echo "Release tag: ${tag:-none}"
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+
+  publish-pypi:
+    name: Publish PyPI
+    needs: release-tag
+    if: ${{ needs.release-tag.outputs.version != '' }}
+    concurrency:
+      group: publish-pypi-${{ needs.release-tag.outputs.version }}
+      cancel-in-progress: false
+    uses: SanctumLabs/ci-workflows/.github/workflows/python-pypi-publish.yml@main
+    with:
+      command: make publish-pypi
+      version: ${{ needs.release-tag.outputs.version }}
+    secrets:
+      pypi_token: ${{ secrets.PYPI_TOKEN }}
