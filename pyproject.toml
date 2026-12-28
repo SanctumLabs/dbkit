@@ -35,6 +35,7 @@ types-sqlalchemy-utils = "^1.0.1"
 psycopg2-binary = "^2.9.9"
 ruff = ">=0.5.0,<0.18.0"
 ty = ">=0.0.59,<1.4.1"
+asyncpg = ">=0.30,<1.0"
 
 [tool.mypy]
 disallow_incomplete_defs = true
