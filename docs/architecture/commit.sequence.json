@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "dbkit: a write inside a transaction",
+    "locale": "en",
+    "output": "docs/diagrams/commit.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/SanctumLabs/dbkit",
+      "provider": "github",
+      "revision": "30297be0af6923d4ffb68ca39d5b59faef5737ca"
+    },
+    "legend": {
+      "entries": {
+        "dashed": {
+          "label": "only when that case applies"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "Application code",
+      "sublabel": "sets session.auth",
+      "sources": [
+        {
+          "path": "sanctumlabs_dbkit/sql/session/session.py",
+          "line": 53,
+          "end_line": 94
+        }
+      ]
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "generic DAO",
+      "sources": [
+        {
+          "path": "sanctumlabs_dbkit/sql/repository/repository.py",
+          "line": 27,
+          "end_line": 124
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "type": "backend",
+      "label": "dbkit Session",
+      "sublabel": "plus session event hooks",
+      "sources": [
+        {
+          "path": "sanctumlabs_dbkit/sql/session/session.py",
+          "line": 13,
+          "end_line": 50
+        },
+        {
+          "path": "sanctumlabs_dbkit/sql/__init__.py",
+          "line": 26,
+          "end_line": 72
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "or SQLite",
+      "sources": [
+        {
+          "path": "sanctumlabs_dbkit/sql/models.py",
+          "line": 24,
+          "end_line": 34
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 360,
+      "label": "Inside the transaction"
+    },
+    {
+      "from": 370,
+      "to": 600,
+      "label": "Commit"
+    }
+  ],
+  "messages": [
+    {
+      "id": "begin",
+      "from": "app",
+      "to": "session",
+      "y": 180,
+      "label": "with session.begin()",
+      "variant": "emphasis",
+      "note": "already in one: a SAVEPOINT instead",
+      "citations": [
+        {
+          "path": "sanctumlabs_dbkit/sql/session/session.py",
+          "line": 18,
+          "end_line": 20
+        }
+      ]
+    },
+    {
+      "id": "create",
+      "from": "app",
+      "to": "repo",
+      "y": 240,
+      "label": "create(**fields)",
+      "variant": "default",
+      "citations": [
+        {
+          "path": "sanctumlabs_dbkit/sql/repository/repository.py",
+          "line": 42,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "add",
+      "from": "repo",
+      "to": "session",
+      "y": 290,
+      "label": "session.add(model)",
+      "variant": "default",
+      "citations": [
+        {
+          "path": "sanctumlabs_dbkit/sql/repository/repository.py",
+          "line": 51,
+          "end_line": 52
+        }
+      ]
+    },
+    {
+      "id": "hook",
+      "from": "app",
+      "to": "session",
+      "y": 340,
+      "label": "on_commit(session, callback)",
+      "variant": "default",
+      "note": "held in session.info",
+      "citations": [
+        {
+          "path": "sanctumlabs_dbkit/sql/callbacks.py",
+          "line": 11,
+          "end_line": 16
+        }
+      ]
+    },
+    {
+      "id": "insert",
+      "from": "session",
+      "to": "db",
+      "y": 420,
+      "label": "flush: INSERT, then COMMIT",
+      "variant": "default",
+      "citations": [
+        {
+          "path": "sanctumlabs_dbkit/sql/__init__.py",
+          "line": 55,
+          "end_line": 72
+        },
+        {
+          "path": "sanctumlabs_dbkit/utils.py",
+          "line": 10,
+          "end_line": 12
+        },
+        {
+          "path": "sanctumlabs_dbkit/sql/session/session.py",
+          "line": 18,
+          "end_line": 20
+        }
+      ],
+      "note": "before_flush first sets updated_by from session.auth"
+    },
+    {
+      "id": "cb",
+      "from": "session",
+      "to": "app",
+      "y": 515,
+      "label": "callback(session)",
+      "variant": "return",
+      "note": "after the outermost commit only",
+      "citations": [
+        {
+          "path": "sanctumlabs_dbkit/sql/__init__.py",
+          "line": 26,
+          "end_line": 38
+        }
+      ]
+    },
+    {
+      "id": "drop",
+      "from": "session",
+      "to": "app",
+      "y": 575,
+      "label": "callbacks dropped",
+      "variant": "dashed",
+      "note": "on rollback",
+      "citations": [
+        {
+          "path": "sanctumlabs_dbkit/sql/__init__.py",
+          "line": 41,
+          "end_line": 51
+        }
+      ]
+    }
+  ]
+}
