@@ -160,7 +160,7 @@ class BaseRepository(RepositoryQueryMixin[T], Generic[T], metaclass=ABCMeta):
         return self.session.scalars(statement).first()
 
 
-class WriteRepository(BaseRepository, Generic[T]):
+class WriteRepository(BaseRepository[T]):
     """
     A base class for implementing write operations on a Repository or DAO.
 
@@ -192,7 +192,7 @@ class WriteRepository(BaseRepository, Generic[T]):
             self.session.flush()
             self.session.refresh(model_instance)
 
-        return cast(T, model_instance)
+        return model_instance
 
     def delete(self, pk: Any) -> None:
         """Deletes a given record with the given primary key"""
@@ -209,7 +209,7 @@ class WriteRepository(BaseRepository, Generic[T]):
             entity.deleted_at = datetime.now(timezone.utc)
 
 
-class ReadRepository(BaseRepository, Generic[T]):
+class ReadRepository(BaseRepository[T]):
     """
     A base class for implementing read operations on a Repository or DAO.
 
