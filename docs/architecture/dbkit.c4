@@ -1,0 +1,77 @@
+// dbkit's structure. Exported to docs/diagrams/ by `make diagrams`; see README.md in this folder.
+// Draw what is on main: a library over SQLAlchemy 2. The nosql and document packages are empty, so they're left out.
+
+specification {
+  element person {
+    style {
+      shape person
+    }
+  }
+  element library
+  element component
+  element database {
+    style {
+      shape storage
+    }
+  }
+  element external {
+    style {
+      color secondary
+    }
+  }
+}
+
+model {
+  app = person 'Application code' {
+    description 'Defines its models on dbkit base classes, then reads and writes through a repository inside a session'
+  }
+
+  dbkit = library 'sanctumlabs_dbkit.sql' {
+    description 'Python 3.12+, published to PyPI. Sync and async versions of every piece'
+
+    repo = component 'Repository / AsyncRepository' {
+      technology 'generic DAO'
+      description 'create, find, find_or_raise, all, list (paged), delete (soft). Hides soft-deleted rows unless asked'
+    }
+    models = component 'Base models' {
+      technology 'SQLAlchemy declarative mixins'
+      description 'UUID key, created_at / updated_at, soft-delete deleted_at, updated_by, plural snake_case table names'
+    }
+    types = component 'Pydantic column types' {
+      technology 'SQLAlchemy TypeDecorator + Mutable'
+      description 'Store a pydantic model or a list of them as JSON (JSONB on PostgreSQL); in-place edits are tracked'
+    }
+    session = component 'Session / AsyncSession' {
+      technology 'SQLAlchemy Session subclass'
+      description 'begin() inside a transaction opens a SAVEPOINT; @transaction decorators'
+    }
+    hooks = component 'Session event hooks' {
+      technology 'SQLAlchemy events'
+      description 'before_flush sets updated_by from session.auth; after the outermost commit runs on_commit callbacks'
+    }
+  }
+
+  sqlalchemy = external 'SQLAlchemy 2 ORM' {
+    description 'Engine, unit of work, queries'
+  }
+  db = database 'PostgreSQL or SQLite' {
+    description 'PostgreSQL is the main target; SQLite works with generic JSON columns'
+  }
+
+  app -> dbkit.repo 'reads and writes'
+  app -> dbkit.models 'subclasses'
+  dbkit.models -> dbkit.types 'may use for JSON columns'
+  dbkit.repo -> dbkit.session 'queries through'
+  dbkit.session -> dbkit.hooks 'fires'
+  dbkit.session -> sqlalchemy 'extends'
+  dbkit.hooks -> sqlalchemy 'registered as event listeners on'
+  sqlalchemy -> db 'SQL'
+}
+
+views {
+  view index {
+    title 'dbkit: helpers around SQLAlchemy 2'
+    include app, dbkit.repo, dbkit.models, dbkit.types, dbkit.session, dbkit.hooks, sqlalchemy, db
+    autoLayout TopBottom
+  }
+}

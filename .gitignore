@@ -129,3 +129,6 @@ dmypy.json
 .pyre/
 
 secrets.ini
+
+# Archify skill, restored by `make diagrams.tools` from skills-lock.json
+/.claude/skills/archify
