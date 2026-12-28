@@ -5,7 +5,8 @@ Session module contains implementation logic for a database session
 import functools
 from typing import Any, cast
 
-from sqlalchemy.orm import SessionTransaction, Session as BaseSession, sessionmaker
+from sqlalchemy.orm import Session as BaseSession
+from sqlalchemy.orm import SessionTransaction, sessionmaker
 
 from sanctumlabs_dbkit.sql.session.types import FuncT
 
@@ -82,7 +83,6 @@ def transaction(func: FuncT) -> FuncT:
     @functools.wraps(func)
     def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
         if not self.session or not isinstance(self.session, Session):
-            # pylint: disable=broad-exception-raised
             raise Exception(
                 "The @transaction decorator requires that an instance variable `session` be set to an instance of a "
                 "`Session`."
@@ -94,5 +94,4 @@ def transaction(func: FuncT) -> FuncT:
     return cast(FuncT, wrapper)
 
 
-# pylint: disable-next=invalid-name
 SessionLocal = sessionmaker(class_=Session)

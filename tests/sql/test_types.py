@@ -1,14 +1,14 @@
 from datetime import date
 from decimal import Decimal
-from typing import Any, Dict, List, Optional, cast
+from typing import Any, cast
 
 import pytest
 from pydantic import BaseModel as PydanticBaseModel
 from sqlalchemy import JSON, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from sanctumlabs_dbkit.sql.repository import Repository
 from sanctumlabs_dbkit.sql.models import BaseModel
+from sanctumlabs_dbkit.sql.repository import Repository
 from sanctumlabs_dbkit.sql.session import Session
 from sanctumlabs_dbkit.sql.types import (
     MutablePydanticModel,
@@ -23,8 +23,8 @@ class Child(PydanticBaseModel):
     first_name: str
     last_name: str
     date_of_birth: date
-    favourite_food: List[str]
-    attributes: Dict[str, Any]
+    favourite_food: list[str]
+    attributes: dict[str, Any]
 
 
 class Person(BaseModel):
@@ -65,7 +65,7 @@ def test_sqlalchemy_uses_pydantic_json_serializer_to_serialize_json(
 
     assert pam_goslett.name == "Pam Goslett"
 
-    children = cast(List[Dict[str, Any]], pam_goslett.children)
+    children = cast(list[dict[str, Any]], pam_goslett.children)
 
     assert children == [
         {
@@ -96,13 +96,13 @@ class CartSummary(PydanticBaseModel):
 
 
 class AttributionSource(PydanticBaseModel):
-    utm_source: Optional[str]
-    utm_medium: Optional[str]
-    utm_campaign: Optional[str]
+    utm_source: str | None
+    utm_medium: str | None
+    utm_campaign: str | None
 
 
 class Catalogue(BaseModel):
-    products: Mapped[List[Product]] = mapped_column(
+    products: Mapped[list[Product]] = mapped_column(
         MutablePydanticModelList.as_mutable(
             Product, serialization_options=SerializationOptions(exclude_defaults=True)
         ),
@@ -112,24 +112,24 @@ class Catalogue(BaseModel):
 
 class Cart(BaseModel):
     shipping_first_name: Mapped[str]
-    products: Mapped[List[Product]] = mapped_column(
+    products: Mapped[list[Product]] = mapped_column(
         MutablePydanticModelList.as_mutable(Product), nullable=True
     )
     cart_summary: Mapped[CartSummary] = mapped_column(
         MutablePydanticModel.as_mutable(CartSummary), default=lambda: CartSummary()
     )
-    attribution_source: Mapped[Optional[AttributionSource]] = mapped_column(
+    attribution_source: Mapped[AttributionSource | None] = mapped_column(
         PydanticModel(AttributionSource)
     )
 
 
-class Wishlist(BaseModel):  # pylint: disable=too-many-ancestors
+class Wishlist(BaseModel):
     """A model whose list column is NOT NULL, (no `nullable=True`)."""
 
     products: Mapped[list[Product]] = mapped_column(PydanticModelList(Product))
 
 
-class Order(BaseModel):  # pylint: disable=too-many-ancestors
+class Order(BaseModel):
     """A model whose mutable list column defaults to an empty list."""
 
     products: Mapped[list[Product]] = mapped_column(
@@ -140,7 +140,7 @@ class Order(BaseModel):  # pylint: disable=too-many-ancestors
 class SettingsData(PydanticBaseModel):
     invoice_email_address: str = "foo@bar.com"
     show_address_on_invoice: bool = True
-    invoice_footer_text: Optional[str] = None
+    invoice_footer_text: str | None = None
 
 
 class Settings(BaseModel):
@@ -433,7 +433,10 @@ def test_sqlalchemy_stores_empty_json_array_when_pydantic_model_list_is_emptied(
     database_session.expire(cart)
 
     assert cart.products == []
-    assert database_session.execute(text("SELECT products IS NULL FROM carts")).scalar() is False
+    assert (
+        database_session.execute(text("SELECT products IS NULL FROM carts")).scalar()
+        is False
+    )
 
 
 def test_sqlalchemy_reads_existing_empty_json_array_as_empty_pydantic_model_list(
@@ -666,7 +669,9 @@ def test_pydantic_model_column_uses_mapped_column_default_when_no_value_is_given
     assert settings.data.model_dump() == SettingsData().model_dump()
 
 
-@pytest.mark.parametrize("mutable_type", [MutablePydanticModel, MutablePydanticModelList])
+@pytest.mark.parametrize(
+    "mutable_type", [MutablePydanticModel, MutablePydanticModelList]
+)
 def test_as_mutable_rejects_column_options(mutable_type: Any) -> None:
     with pytest.raises(TypeError):
         mutable_type.as_mutable(SettingsData, default=lambda: SettingsData())

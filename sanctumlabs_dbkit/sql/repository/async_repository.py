@@ -2,17 +2,15 @@
 Contains a generic base async repository or DAO for access patterns to data for a given database model
 """
 
+from collections.abc import Sequence
 from typing import (
-    Generic,
     Any,
-    Optional,
-    Sequence,
-    Type,
+    Generic,
 )
 
-from sanctumlabs_dbkit.sql.session.async_session import AsyncSession
 from sanctumlabs_dbkit.sql.repository._base import RepositoryQueryMixin
 from sanctumlabs_dbkit.sql.repository.types import T
+from sanctumlabs_dbkit.sql.session.async_session import AsyncSession
 
 
 class AsyncBaseRepository(RepositoryQueryMixin[T], Generic[T]):
@@ -25,12 +23,12 @@ class AsyncBaseRepository(RepositoryQueryMixin[T], Generic[T]):
     job = await job_dao.find("123")
     """
 
-    def __init__(self, model: Type[T], session: AsyncSession) -> None:
+    def __init__(self, model: type[T], session: AsyncSession) -> None:
         """Creates an instance of the Repository"""
         self.model = model
         self.session = session
 
-    async def find(self, pk: Any, include_deleted: bool = False) -> Optional[T]:
+    async def find(self, pk: Any, include_deleted: bool = False) -> T | None:
         """Retrieve a given model given its primary key"""
         statement = self._find_statement(pk, include_deleted)
         scalars = await self.session.scalars(statement)

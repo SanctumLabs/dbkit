@@ -4,8 +4,8 @@ Everything here builds statements, coerces values or raises errors. Executing st
 the sync and async classes, which differ only in whether they await the session.
 """
 
-from datetime import datetime, timezone
-from typing import Any, Generic, Optional, Type, TypeGuard, cast
+from datetime import UTC, datetime
+from typing import Any, Generic, TypeGuard, cast
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, Uuid, select
@@ -18,14 +18,13 @@ from sanctumlabs_dbkit.sql.models import AbstractBaseModel
 from sanctumlabs_dbkit.sql.repository.types import T
 
 
-# pylint: disable=too-few-public-methods
 class RepositoryQueryMixin(Generic[T]):
     """Provide shared model queries, primary-key handling and soft-deletion rules."""
 
-    model: Type[T]
+    model: type[T]
 
     @staticmethod
-    def _supports_soft_deletion(model: Type[T]) -> TypeGuard[Type[AbstractBaseModel]]:
+    def _supports_soft_deletion(model: type[T]) -> TypeGuard[type[AbstractBaseModel]]:
         """Return whether model supports the library's soft-deletion contract."""
         return issubclass(model, AbstractBaseModel)
 
@@ -68,7 +67,7 @@ class RepositoryQueryMixin(Generic[T]):
             .offset(offset)
         )
 
-    def _found_or_raise(self, entity: Optional[T], pk: Any) -> T:
+    def _found_or_raise(self, entity: T | None, pk: Any) -> T:
         """Return entity, or raise ModelNotFoundError when it is missing."""
         if not entity:
             raise ModelNotFoundError(
@@ -85,7 +84,7 @@ class RepositoryQueryMixin(Generic[T]):
             )
 
     @staticmethod
-    def _mark_deleted(entity: Optional[T]) -> None:
+    def _mark_deleted(entity: T | None) -> None:
         """Soft delete entity, if there is one."""
         if entity:
-            cast(AbstractBaseModel, entity).deleted_at = datetime.now(timezone.utc)
+            cast(AbstractBaseModel, entity).deleted_at = datetime.now(UTC)

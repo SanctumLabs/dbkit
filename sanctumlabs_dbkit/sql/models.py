@@ -2,8 +2,7 @@
 Contains base database models that can be subclassed to add functionality & attributes for database models in an app
 """
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import LargeBinary
@@ -12,15 +11,14 @@ from sqlalchemy.orm import Mapped, declared_attr, mapped_column, synonym
 from sanctumlabs_dbkit.sql.mixins import (
     AuditedMixin,
     Base,
+    BigIntIdentityMixin,
     SoftDeletedMixin,
     TableNameMixin,
     TimestampColumnsMixin,
     UUIDPrimaryKeyMixin,
-    BigIntIdentityMixin,
 )
 
 
-# pylint: disable=too-many-ancestors
 class AbstractBaseModel(
     TimestampColumnsMixin, SoftDeletedMixin, AuditedMixin, TableNameMixin, Base
 ):
@@ -34,7 +32,6 @@ class AbstractBaseModel(
     pk: str = "uuid"
 
 
-# pylint: disable=too-many-ancestors
 class BaseModel(UUIDPrimaryKeyMixin, AbstractBaseModel):
     """
     Base model that subclasses the abstract base model & adds a UUID primary key mixin setting the primary key as the
@@ -44,7 +41,6 @@ class BaseModel(UUIDPrimaryKeyMixin, AbstractBaseModel):
     __abstract__ = True
 
 
-# pylint: disable=too-few-public-methods
 class BaseOutboxEvent(Base, BigIntIdentityMixin, TableNameMixin):
     """
     Base model for outbox events. Projects can choose to add additional table args (e.g. custom index) if
@@ -61,18 +57,15 @@ class BaseOutboxEvent(Base, BigIntIdentityMixin, TableNameMixin):
 
     uuid: Mapped[UUID] = mapped_column(unique=True, default=uuid4)
 
-    created: Mapped[datetime] = mapped_column(
-        default=lambda: datetime.now(timezone.utc)
-    )
+    created: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
     destination: Mapped[str]
     event_type: Mapped[str]
     correlation_id: Mapped[str]
     partition_key: Mapped[str]
     payload: Mapped[bytes] = mapped_column(type_=LargeBinary)
-    sent_time: Mapped[Optional[datetime]]
-    error_message: Mapped[Optional[str]]
+    sent_time: Mapped[datetime | None]
+    error_message: Mapped[str | None]
 
-    # pylint: disable=no-self-argument
     @declared_attr
     def created_at(cls) -> Mapped[datetime]:  # noqa: N805
         """created_at field that is a synonym to the created field declared in the class,
@@ -86,9 +79,9 @@ __all__ = [
     "AuditedMixin",
     "Base",
     "BaseModel",
+    "BaseOutboxEvent",
     "SoftDeletedMixin",
     "TableNameMixin",
     "TimestampColumnsMixin",
     "UUIDPrimaryKeyMixin",
-    "BaseOutboxEvent",
 ]

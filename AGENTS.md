@@ -41,21 +41,21 @@ was verified against a local PostgreSQL 16 with that user and database.
 
 ## Commands
 
-All of these are run in CI by `.github/workflows/{build,lint,tests}.yml` except `test-cover` and `run-examples`.
+All of these are run in CI by `.github/workflows/{build,lint,tests}.yml` except `test-cover`, `format` and `run-examples`.
 
 | Task | Command |
 |---|---|
 | Tests | `make test` (one file: `make test test=sql/test_types.py`) |
 | Tests + coverage | `make test-cover` |
-| Flake8 | `make lint-flake8` (runs the pre-commit flake8 hook) |
+| Ruff lint + format check | `make lint-ruff` (config in `pyproject.toml`, line length 88) |
 | mypy | `make lint-mypy` |
 | ty | `make lint-ty` |
-| Pylint | `make lint-pylint` (fail-under is 10.0, so any message fails) |
+| Format | `make format` (`ruff check --fix` then `ruff format`; rewrites files) |
 | Usage examples | `make run-examples` (needs the PostgreSQL above; drops and recreates the example tables) |
 | Build sdist + wheel | `make build` (installs the poetry-dynamic-versioning plugin; version comes from git tags) |
 
-`make lint` runs `black .` first, which **rewrites files**, and then the checks above. To check without
-changing anything, run the individual `lint-*` targets.
+`make lint` runs `lint-ruff`, `lint-mypy` and `lint-ty` and never changes files. Ruff is the only linter and
+formatter; the rule set is pinned in `[tool.ruff.lint]` so upgrading ruff does not change which rules run.
 
 ## Release
 
@@ -82,5 +82,4 @@ that is set (CI's checkout has no tags); the `version` in `pyproject.toml` is a 
 - No NoSQL or document-store support despite the package names.
 - The usage examples in `docs/` are not run in CI, so they can drift from the API again; run `make run-examples`
   after changing a public API.
-- `make lint-ruff` reports about 90 findings and is not enforced by GitHub CI, though the GitLab mirror pipeline runs it (#475).
 - The Bitbucket/GitLab mirror sync and Slack jobs need secrets that are configured outside this repository.

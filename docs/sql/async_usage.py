@@ -7,7 +7,6 @@ dependency. The example drops and recreates its tables.
 import asyncio
 import os
 from dataclasses import dataclass
-from typing import Optional
 
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.orm import Mapped
@@ -27,7 +26,7 @@ from sanctumlabs_dbkit.sql.session import (
 # Defining a model
 class Customer(BaseModel):
     name: Mapped[str]
-    email: Mapped[Optional[str]]
+    email: Mapped[str | None]
 
 
 # Using the @async_transaction decorator on a service that holds a `session`

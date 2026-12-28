@@ -6,17 +6,17 @@ implementations (and the combined and split read/write classes) are held to one 
 
 import inspect
 import os
-from datetime import datetime, timezone
-from typing import Any, AsyncGenerator, Optional, Sequence
+import re
+from collections.abc import AsyncGenerator, Sequence
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 import pytest
 import pytest_asyncio
 from sqlalchemy import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
-from sqlalchemy.orm import Mapped
 
-from tests.sql import Card, User
 from sanctumlabs_dbkit.exceptions import (
     ModelNotFoundError,
     UnsupportedModelOperationError,
@@ -33,6 +33,7 @@ from sanctumlabs_dbkit.sql.repository import (
     WriteRepository,
 )
 from sanctumlabs_dbkit.sql.session import AsyncSession, Session
+from tests.sql import Card, User
 
 
 class ContractOutboxEvent(BaseOutboxEvent):
@@ -221,8 +222,8 @@ class TestRead:
     async def test_list_orders_newest_first_then_by_pk(
         self, make_repo: Any, repository_type: Any, session: Any
     ) -> None:
-        tied = datetime(2030, 1, 1, tzinfo=timezone.utc)
-        newest = datetime(2031, 1, 1, tzinfo=timezone.utc)
+        tied = datetime(2030, 1, 1, tzinfo=UTC)
+        newest = datetime(2031, 1, 1, tzinfo=UTC)
         pks = [
             UUID("ffffffff-0000-4000-8000-000000000000"),
             UUID("00000000-0000-4000-8000-000000000000"),
@@ -235,7 +236,7 @@ class TestRead:
         repo = make_repo(repository_type)
         listed = await resolve(repo.list(limit=4))
 
-        assert [u.uuid for u in listed] == [UUID(int=1)] + sorted(pks)
+        assert [u.uuid for u in listed] == [UUID(int=1), *sorted(pks)]
 
         page = await resolve(repo.list(limit=2, offset=1))
         assert [u.uuid for u in page] == sorted(pks)[:2]
@@ -300,7 +301,7 @@ class TestWrite:
         self, make_repo: Any, repository_type: Any
     ) -> None:
         repo = make_repo(repository_type)
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
 
         assert await resolve(repo.delete(JOHN)) is None
 
@@ -330,7 +331,9 @@ class TestWrite:
 
         with pytest.raises(
             UnsupportedModelOperationError,
-            match="The model ContractOutboxEvent 7 does not support soft deletion.",
+            match=re.escape(
+                "The model ContractOutboxEvent 7 does not support soft deletion."
+            ),
         ):
             await resolve(repo.delete(7))
 
@@ -344,7 +347,7 @@ async def test_overridden_find_is_used_by_dependent_methods(
     calls: list[Any] = []
     is_async = repository_type in ASYNC_TYPES
 
-    def record(pk: Any, include_deleted: bool) -> Optional[User]:
+    def record(pk: Any, include_deleted: bool) -> User | None:
         calls.append((pk, include_deleted))
         return None
 
@@ -409,7 +412,9 @@ def test_public_api(repository_type: Any) -> None:
     for method in public:
         function = getattr(repository_type, method)
         assert (
-            str(inspect.signature(function)).replace("typing.", "")
+            str(inspect.signature(function))
+            .replace("typing.", "")
+            .replace("collections.abc.", "")
             == SIGNATURES[method]
         )
         expect_async = is_async and method != "query"

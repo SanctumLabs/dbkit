@@ -1,17 +1,17 @@
-from typing import Any, Optional, Type, cast
+from typing import Any, cast
 
 import pytest
 from sqlalchemy.orm import Mapped
 
-from tests.sql import Card, User
+from sanctumlabs_dbkit.exceptions import ModelNotFoundError
+from sanctumlabs_dbkit.sql.models import BaseModel
 from sanctumlabs_dbkit.sql.repository import (
     AsyncBaseRepository,
     AsyncRepository,
     Repository,
 )
-from sanctumlabs_dbkit.exceptions import ModelNotFoundError
-from sanctumlabs_dbkit.sql.models import BaseModel
 from sanctumlabs_dbkit.sql.session import Session
+from tests.sql import Card, User
 
 
 def test_query(database_session: Session) -> None:
@@ -46,11 +46,9 @@ def test_query_returns_deleted_models_when_include_deleted_is_true(
     assert user2.email == "mr.robot@sanctumlabs.com"
 
 
-@pytest.mark.parametrize(
-    "repository_type", [AsyncRepository, AsyncBaseRepository]
-)
+@pytest.mark.parametrize("repository_type", [AsyncRepository, AsyncBaseRepository])
 def test_async_repository_query_preserves_soft_deletion_filter(
-    repository_type: Type[Any],
+    repository_type: type[Any],
 ) -> None:
     repository = repository_type(model=User, session=cast(Any, None))
 
@@ -238,8 +236,8 @@ def test_list_limit(database_session: Session) -> None:
 class Contact(BaseModel):
     """A model whose `email` is a computed Python property, not a column"""
 
-    local_part: Mapped[Optional[str]]
-    domain: Mapped[Optional[str]]
+    local_part: Mapped[str | None]
+    domain: Mapped[str | None]
 
     @property
     def email(self) -> str:
