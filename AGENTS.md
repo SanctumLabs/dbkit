@@ -70,15 +70,14 @@ poetry-dynamic-versioning; the `version` in `pyproject.toml` is a placeholder.
   (CODEOWNERS). Dependabot opens weekly pip update PRs.
 - Keep sync and async APIs in step: a change to `repository.py` or `session/session.py` usually needs the same change in
   the async module.
-- Session hooks listen on the `Session` class; `AsyncSession` is backed by that `Session` via `sync_session_class`
-  (from #466; before that they listened on `SessionLocal` only).
+- Session hooks listen on the `Session` class; `AsyncSession` is backed by that `Session` via `sync_session_class`.
 
 ## Known gaps
 
 - No NoSQL or document-store support despite the package names; there is no async usage example in `docs/`.
 - `make lint-ruff` reports about 90 findings and is not enforced by GitHub CI, though the GitLab mirror pipeline runs it (#475).
 - `make run` points at a non-existent module (#476).
-- Open design questions and cleanups: #471 (`list()` email tie-break), #472 (`[]` stored as NULL), #473 (repository
-  duplication), #474 (unused `uuid` / `orjson` dependencies).
+- Open design questions and cleanups: #472 (`[]` stored as NULL), #473 (repository duplication), #474 (unused
+  `uuid` / `orjson` dependencies).
 - The `Unit Tests` CI job fails at the Codecov upload step even when every test passes; it needs a Codecov token (#478).
 - The Bitbucket/GitLab mirror sync and Slack jobs need secrets that are configured outside this repository.
