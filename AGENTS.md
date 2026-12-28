@@ -23,7 +23,8 @@ sanctumlabs_dbkit/
     alembic.py         render_item for alembic autogenerate of the pydantic column types
   exceptions.py, protocols.py, utils.py
 tests/                 pytest suite; tests/sql/* need PostgreSQL, the async tests use in-memory SQLite (aiosqlite)
-docs/sql/usage.py      sync usage example
+docs/sql/usage.py      sync usage example (psycopg2)
+docs/sql/async_usage.py  async usage example (asyncpg, a dev dependency)
 ```
 
 ## Setup
@@ -40,7 +41,7 @@ was verified against a local PostgreSQL 16 with that user and database.
 
 ## Commands
 
-All of these are run in CI by `.github/workflows/{build,lint,tests}.yml` except `test-cover`.
+All of these are run in CI by `.github/workflows/{build,lint,tests}.yml` except `test-cover` and `run-examples`.
 
 | Task | Command |
 |---|---|
@@ -50,6 +51,7 @@ All of these are run in CI by `.github/workflows/{build,lint,tests}.yml` except 
 | mypy | `make lint-mypy` |
 | ty | `make lint-ty` |
 | Pylint | `make lint-pylint` (fail-under is 10.0, so any message fails) |
+| Usage examples | `make run-examples` (needs the PostgreSQL above; drops and recreates the example tables) |
 | Build sdist + wheel | `make build` (installs the poetry-dynamic-versioning plugin; version comes from git tags) |
 
 `make lint` runs `black .` first, which **rewrites files**, and then the checks above. To check without
@@ -76,9 +78,10 @@ that is set (CI's checkout has no tags); the `version` in `pyproject.toml` is a 
 
 ## Known gaps
 
-- No NoSQL or document-store support despite the package names; there is no async usage example in `docs/`.
+- No NoSQL or document-store support despite the package names.
+- The usage examples in `docs/` are not run in CI, so they can drift from the API again; run `make run-examples`
+  after changing a public API.
 - `make lint-ruff` reports about 90 findings and is not enforced by GitHub CI, though the GitLab mirror pipeline runs it (#475).
-- `make run` points at a non-existent module (#476).
 - Open design questions and cleanups: #472 (`[]` stored as NULL), #473 (repository duplication), #474 (unused
   `uuid` / `orjson` dependencies).
 - The `Unit Tests` CI job fails at the Codecov upload step even when every test passes; it needs a Codecov token (#478).
