@@ -22,7 +22,7 @@ sanctumlabs_dbkit/
     utils.py           get_changes, has_changed, has_any_changed
     alembic.py         render_item for alembic autogenerate of the pydantic column types
   exceptions.py, protocols.py, utils.py
-tests/                 pytest suite; tests/sql/* need PostgreSQL, the async tests use in-memory SQLite (aiosqlite)
+tests/                 pytest suite; tests/sql/* need PostgreSQL (async ones via asyncpg), tests/test_async_* use aiosqlite
 docs/sql/usage.py      sync usage example (psycopg2)
 docs/sql/async_usage.py  async usage example (asyncpg, a dev dependency)
 ```
@@ -73,7 +73,8 @@ that is set (CI's checkout has no tags); the `version` in `pyproject.toml` is a 
 - Branch from `main` and open PRs into `main`. Use the PR template in `.github/PULL_REQUEST_TEMPLATE.md`. `@BrianLusina` owns all code
   (CODEOWNERS). Dependabot opens weekly pip update PRs.
 - Keep sync and async APIs in step: a change to `repository.py` or `session/session.py` usually needs the same change in
-  the async module.
+  the async module. Put repository logic that does no I/O (statement building, pk coercion, errors) in
+  `repository/_base.py` so both share it; `tests/sql/test_repository_contract.py` runs one suite against all eight classes.
 - Session hooks listen on the `Session` class; `AsyncSession` is backed by that `Session` via `sync_session_class`.
 
 ## Known gaps
@@ -81,7 +82,4 @@ that is set (CI's checkout has no tags); the `version` in `pyproject.toml` is a 
 - No NoSQL or document-store support despite the package names.
 - The usage examples in `docs/` are not run in CI, so they can drift from the API again; run `make run-examples`
   after changing a public API.
-- Open design questions and cleanups: #473 (repository duplication), #474 (unused
-  `uuid` / `orjson` dependencies).
-- The `Unit Tests` CI job fails at the Codecov upload step even when every test passes; it needs a Codecov token (#478).
 - The Bitbucket/GitLab mirror sync and Slack jobs need secrets that are configured outside this repository.
