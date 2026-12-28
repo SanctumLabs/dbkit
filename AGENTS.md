@@ -58,9 +58,11 @@ changing anything, run the individual `lint-*` targets.
 ## Release
 
 This is automated, with no manual steps. After `Build` succeeds on `main`, the `Release` workflow runs semantic-release
-(`.releaserc`: branches `main`, plus `develop` as prerelease; tags `v${version}`). The tag triggers `Publish`, which runs
-`make publish-pypi` with the `PYPI_TOKEN` secret. The package version is derived from the git tag by
-poetry-dynamic-versioning; the `version` in `pyproject.toml` is a placeholder.
+(`.releaserc`: branches `main`, plus `develop` as prerelease; tags `v${version}`). The same workflow then looks up the
+tag on the built commit and, if that version is not on PyPI yet, runs `make publish-pypi` with the `PYPI_TOKEN` secret.
+`publish.yml` only fires for tags pushed by a person, because tags that semantic-release pushes with `GITHUB_TOKEN` don't
+start other workflows. The version comes from the git tag via poetry-dynamic-versioning, or from `VERSION=vX.Y.Z` when
+that is set (CI's checkout has no tags); the `version` in `pyproject.toml` is a placeholder.
 
 ## Conventions
 
