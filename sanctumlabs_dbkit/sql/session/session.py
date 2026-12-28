@@ -94,4 +94,5 @@ def transaction(func: FuncT) -> FuncT:
     return cast(FuncT, wrapper)
 
 
+# pylint: disable-next=invalid-name
 SessionLocal = sessionmaker(class_=Session)
