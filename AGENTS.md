@@ -55,7 +55,8 @@ All of these are run in CI by `.github/workflows/{build,lint,tests}.yml` except 
 | Build sdist + wheel | `make build` (installs the poetry-dynamic-versioning plugin; version comes from git tags) |
 
 `make lint` runs `lint-ruff`, `lint-mypy` and `lint-ty` and never changes files. Ruff is the only linter and
-formatter; the rule set is pinned in `[tool.ruff.lint]` so upgrading ruff does not change which rules run.
+formatter; its rule groups are listed in `[tool.ruff.lint]`. A ruff upgrade can add rules within those groups,
+so bump ruff in `poetry.lock` and the `rev` in `.pre-commit-config.yaml` together and fix any new findings in that PR.
 
 ## Release
 

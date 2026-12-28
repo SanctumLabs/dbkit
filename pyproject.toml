@@ -35,7 +35,8 @@ line-length = 88
 target-version = "py312"
 
 [tool.ruff.lint]
-# Pinned explicitly so a ruff upgrade does not change which rules run.
+# Rule groups are listed explicitly instead of relying on ruff's defaults. A ruff upgrade can still
+# add new rules within these groups; it only arrives through a lock file bump, whose CI shows them.
 select = [
     "E",   # pycodestyle errors
     "W",   # pycodestyle warnings
