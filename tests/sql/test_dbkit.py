@@ -1,12 +1,14 @@
 from typing import Optional
 from unittest.mock import MagicMock
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import inspect
+from sqlalchemy.orm import Mapped, mapped_column
 
 from tests.sql import AdminUser, User
 from sanctumlabs_dbkit.sql import CommitCallback, on_commit
+from sanctumlabs_dbkit.sql.models import AbstractBaseModel
 from sanctumlabs_dbkit.sql.repository import Repository
 from sanctumlabs_dbkit.sql.session import Session, transaction
 
@@ -51,6 +53,30 @@ def test_hooks_are_processed_when_a_transaction_is_committed(
     hook1.assert_not_called()
     hook2.assert_not_called()
     hook3.assert_called_once_with(database_session)
+
+
+class Warehouse(AbstractBaseModel):
+    """A model with its own primary key, built on AbstractBaseModel instead of BaseModel"""
+
+    pk = "id"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    name: Mapped[Optional[str]]
+
+
+def test_updated_by_user_is_set_for_abstract_base_model_subclasses(
+    database_session: Session,
+) -> None:
+    setattr(
+        database_session,
+        "auth",
+        AdminUser(user_uuid="6def1112-9812-40f4-8aba-4a1b0ea63ce1"),
+    )
+
+    warehouse = Warehouse(name="Cape Town")
+    database_session.add(warehouse)
+    database_session.commit()
+
+    assert warehouse.updated_by == "6def1112-9812-40f4-8aba-4a1b0ea63ce1"
 
 
 def test_updated_by_user_is_set_before_session_is_flushed(
