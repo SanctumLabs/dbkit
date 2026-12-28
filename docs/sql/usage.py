@@ -1,3 +1,9 @@
+"""Sync usage example. Run it with `make run-examples` against the PostgreSQL in docker-compose.yml.
+
+Set DATABASE_URL to use another database. The example drops and recreates its tables.
+"""
+
+import os
 from dataclasses import dataclass
 from typing import Optional
 
@@ -26,8 +32,9 @@ class Address(BaseModel):
 
 # Creating a database session
 
-database_url = (
-    "postgresql://sanctumlabs:sanctumlabs@localhost:5437/sanctumlabs_dbkit-sql"
+database_url = os.environ.get(
+    "DATABASE_URL",
+    "postgresql+psycopg2://sanctumlabs:sanctumlabs@localhost:5432/dbkit-sql",
 )
 
 engine = create_engine(database_url)
@@ -68,6 +75,8 @@ def foo() -> None:
     session.add(address)
 
 
+foo()
+
 # Adding a hook that runs when a transaction is committed
 
 
@@ -94,6 +103,12 @@ addresses = address_dao.all()
 # Deleting a model
 
 address_dao.delete(address.uuid)
+session.commit()
+
+# Soft-deleted models are excluded from queries unless include_deleted=True
+
+assert address_dao.find(address.uuid) is None
+assert address_dao.find(address.uuid, include_deleted=True) is not None
 
 # Retrieving a model by pk or raising an exception
 

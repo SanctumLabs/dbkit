@@ -31,8 +31,10 @@ default: build
 install: ## Installs dependencies
 	poetry install
 
-run: ## Runs application
-	python -m pytree
+.PHONY: run-examples
+run-examples: ## Runs the usage examples in docs/ against PostgreSQL (DATABASE_URL, ASYNC_DATABASE_URL)
+	poetry run python docs/sql/usage.py
+	poetry run python docs/sql/async_usage.py
 
 .PHONY: test
 test: ## Runs tests
