@@ -15,6 +15,7 @@ from sanctumlabs_dbkit.sql.mixins import (
     SoftDeletedMixin,
     TableNameMixin,
     TimestampColumnsMixin,
+    TZDateTime,
     UUIDPrimaryKeyMixin,
 )
 
@@ -57,13 +58,15 @@ class BaseOutboxEvent(Base, BigIntIdentityMixin, TableNameMixin):
 
     uuid: Mapped[UUID] = mapped_column(unique=True, default=uuid4)
 
-    created: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
+    created: Mapped[datetime] = mapped_column(
+        TZDateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
     destination: Mapped[str]
     event_type: Mapped[str]
     correlation_id: Mapped[str]
     partition_key: Mapped[str]
     payload: Mapped[bytes] = mapped_column(type_=LargeBinary)
-    sent_time: Mapped[datetime | None]
+    sent_time: Mapped[datetime | None] = mapped_column(TZDateTime(timezone=True))
     error_message: Mapped[str | None]
 
     @declared_attr

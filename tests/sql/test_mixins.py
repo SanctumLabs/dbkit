@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta, timezone
 
-from sqlalchemy import Column, MetaData, Table, create_engine, select
+from sqlalchemy import Column, MetaData, Table, create_engine, select, text
 
 from sanctumlabs_dbkit.sql.mixins import TZDateTime
 from sanctumlabs_dbkit.sql.repository import Repository
@@ -46,3 +46,18 @@ def test_tz_datetime_preserves_non_utc_instants_in_sqlite() -> None:
 
     assert restored == original.astimezone(UTC)
     assert restored.tzinfo == UTC
+
+
+def test_tz_datetime_treats_naive_values_as_utc_whatever_the_session_time_zone(
+    database_session: Session,
+) -> None:
+    database_session.execute(text("SET TIME ZONE 'Africa/Nairobi'"))
+
+    card = Card(number="11111", deleted_at=datetime(2026, 12, 28, 12, 0))
+    database_session.add(card)
+    database_session.commit()
+    database_session.expire_all()
+
+    assert database_session.get_one(Card, card.uuid).deleted_at == datetime(
+        2026, 12, 28, 12, 0, tzinfo=UTC
+    )

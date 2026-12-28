@@ -44,4 +44,4 @@ poetry add sanctumlabs_dbkit
 * A `BaseModel` with baked in mixins for `timestamps`, `soft deletions`, `auditable` & more...
 * Utility functions for working with models and schema.
 
-See [usage examples here](./docs)
+See [usage examples here](./docs) and the [upgrade notes](./docs/upgrading.md) for breaking changes.
