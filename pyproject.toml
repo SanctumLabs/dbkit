@@ -51,8 +51,17 @@ select = [
     "PLW", # pylint warnings
     "RUF", # ruff-specific rules
 ]
-# The formatter owns line length; long strings and comments are left alone.
-ignore = ["E501"]
+ignore = [
+    "E501",  # the formatter owns line length; long strings and comments are left alone
+    "UP046", # keep explicit TypeVar + Generic: T is shared across the repository modules
+    "UP047", # same, for generic functions
+    "B009",  # getattr/setattr with constant names are deliberate: they set dynamic
+    "B010",  # attributes (session.auth, test monkeypatching) that mypy would reject
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Column defaults in the tests are kept as lambdas to show the factory form SQLAlchemy calls.
+"tests/**" = ["PLW0108"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 18
