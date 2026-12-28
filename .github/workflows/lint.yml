@@ -31,24 +31,13 @@ jobs:
       python-version: ${{ matrix.python-version }}
       packager: poetry
 
-  lint-flake8:
+  lint-ruff:
     strategy:
       matrix:
         python-version: [ '3.12' ]
-    name: Flake8
+    name: Ruff
     uses: SanctumLabs/ci-workflows/.github/workflows/python-lint.yml@main
     with:
-      command: make lint-flake8
-      python-version: ${{ matrix.python-version }}
-      packager: poetry
-
-  lint-pylint:
-    strategy:
-      matrix:
-        python-version: [ '3.12' ]
-    name: Pylint
-    uses: SanctumLabs/ci-workflows/.github/workflows/python-lint.yml@main
-    with:
-      command: make lint-pylint
+      command: make lint-ruff
       python-version: ${{ matrix.python-version }}
       packager: poetry

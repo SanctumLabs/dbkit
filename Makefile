@@ -44,36 +44,26 @@ test: ## Runs tests
 test-cover: ## Runs tests with coverage
 	poetry run coverage run --source='./sanctumlabs_dbkit/' -m pytest -v --junitxml junit-report.xml tests/ && poetry run coverage xml && poetry run coverage report -m
 
-.PHONY: format-black
-format-black: ## Formats the files with black
-	poetry run black .
-
-.PHONY: format-ruff
-format-ruff: ## Runs formatting with ruff
-	poetry run ruff format sanctumlabs_dbkit
-
-.PHONY: lint-flake8
-lint-flake8: ## lints project using flake8
-	poetry run pre-commit run -a flake8
+.PHONY: format
+format: ## Formats files and applies safe lint fixes with ruff (rewrites files)
+	poetry run ruff check --fix .
+	poetry run ruff format .
 
 .PHONY: lint-mypy
 lint-mypy: ## runs type checker with mypy
 	poetry run mypy .
 
-.PHONY: lint-pylint
-lint-pylint: ## Runs linting with pylint
-	poetry run pylint sanctumlabs_dbkit
-
 .PHONY: lint-ruff
-lint-ruff: ## Runs linting with ruff
-	poetry run ruff check sanctumlabs_dbkit
+lint-ruff: ## Checks lint rules and formatting with ruff, without changing files
+	poetry run ruff check .
+	poetry run ruff format --check .
 
 .PHONY: lint-ty
 lint-ty: ## Runs type checking with ty
 	poetry run ty check
 
 .PHONY: lint
-lint: format-black lint-flake8 lint-mypy lint-pylint lint-ty
+lint: lint-ruff lint-mypy lint-ty ## Runs every check without changing files
 
 .PHONY: clean
 clean: ## removes dist folder

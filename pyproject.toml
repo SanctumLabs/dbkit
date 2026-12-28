@@ -18,24 +18,49 @@ pydantic = "^2.0"
 uuid = "^1.30"
 
 [tool.poetry.group.dev.dependencies]
-pylint = ">=3.1,<5.0"
 pytest = ">=8.1.1,<10.0.0"
 pytest-asyncio = ">=1.0,<2.0"
 aiosqlite = ">=0.20,<1.0"
-black = ">=24.3,<27.0"
 pre-commit = ">=3.6.2,<5.0.0"
-flake8 = "^7.0.0"
 mypy = ">=1.9,<3.0"
 coverage = "^7.4.4"
 pytest-cov = ">=4.1,<8.0"
 twine = ">=5,<8"
-isort = ">=5.13.2,<10.0.0"
-autoflake = "^2.3.1"
 types-sqlalchemy-utils = "^1.0.1"
 psycopg2-binary = "^2.9.9"
 ruff = ">=0.5.0,<0.18.0"
 ty = ">=0.0.59,<1.4.1"
 asyncpg = ">=0.30,<1.0"
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+# Pinned explicitly so a ruff upgrade does not change which rules run.
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # import sorting (replaces isort)
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+    "N",   # pep8-naming
+    "C90", # mccabe complexity
+    "TID", # banned and relative imports (replaces absolufy-imports)
+    "PLE", # pylint errors
+    "PLW", # pylint warnings
+    "RUF", # ruff-specific rules
+]
+# The formatter owns line length; long strings and comments are left alone.
+ignore = ["E501"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 18
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
 
 [tool.mypy]
 disallow_incomplete_defs = true
